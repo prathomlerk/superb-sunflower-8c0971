@@ -1,0 +1,2025 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Financial Dashboard — มูลนิธิสมาธิฌาน Q1/2569 (Light)</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f0f4fa;
+  --surface: #ffffff;
+  --surface2: #f8fafd;
+  --surface3: #eef2f9;
+  --border: #dce4f0;
+  --border2: #c5d2e8;
+  --jan-color: #1a6fd4;
+  --feb-color: #7c3aed;
+  --mar-color: #059669;
+  --compare-color: #c2410c;
+  --accum-color: #b45309;
+  --red: #dc2626;
+  --text-1: #0f172a;
+  --text-2: #475569;
+  --text-3: #94a3b8;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-sans: 'Sarabun', sans-serif;
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-sans);
+  background: #f0f4fa;
+  color: var(--text-1);
+  min-height: 100vh;
+  padding: 0 0 60px;
+}
+
+/* TOPBAR */
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 1px 8px rgba(15,23,42,0.06);
+}
+.topbar-brand { display: flex; align-items: center; gap: 12px; }
+.brand-dot {
+  width: 8px; height: 8px;
+  background: var(--mar-color);
+  border-radius: 50%;
+  box-shadow: 0 0 8px rgba(5,150,105,0.5);
+  animation: blink 2.5s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+.brand-name { font-size: 13px; font-weight: 700; color: var(--text-1); letter-spacing: 0.3px; }
+.brand-sub { font-family: var(--font-mono); font-size: 10px; color: #94a3b8; letter-spacing: 1px; }
+.topbar-right { display: flex; gap: 8px; }
+
+/* NAV TABS */
+.nav-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  position: sticky;
+  top: 56px;
+  z-index: 99;
+  overflow-x: auto;
+  box-shadow: 0 1px 4px rgba(15,23,42,0.04);
+}
+.nav-tab {
+  padding: 14px 20px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: color 0.2s, border-color 0.2s;
+  position: relative;
+  bottom: -1px;
+}
+.nav-tab:hover { color: var(--text-1); }
+.nav-tab.active { color: var(--text-1); }
+.nav-tab[data-view="jan"].active  { border-color: var(--jan-color); color: var(--jan-color); }
+.nav-tab[data-view="feb"].active  { border-color: var(--feb-color); color: var(--feb-color); }
+.nav-tab[data-view="mar"].active  { border-color: var(--mar-color); color: var(--mar-color); }
+.nav-tab[data-view="compare"].active { border-color: var(--compare-color); color: var(--compare-color); }
+.nav-tab[data-view="accum"].active   { border-color: var(--accum-color);   color: var(--accum-color); }
+.nav-tab[data-view="foundation"].active { border-color: #7c3aed; color: #7c3aed; }
+
+/* VIEWS */
+.view { display: none; padding: 28px 32px; }
+.view.active { display: block; }
+
+/* SECTION HEADER */
+.sec-header {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
+}
+.sec-title { font-size: 20px; font-weight: 700; color: var(--text-1); }
+.sec-sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+.period-badge {
+  font-family: var(--font-mono); font-size: 11px;
+  padding: 4px 12px; border-radius: 20px; border: 1px solid;
+}
+.period-badge.jan { border-color: rgba(26,111,212,0.35); color: var(--jan-color); background: rgba(26,111,212,0.06); }
+.period-badge.feb { border-color: rgba(124,58,237,0.35); color: var(--feb-color); background: rgba(124,58,237,0.06); }
+.period-badge.mar { border-color: rgba(5,150,105,0.35);  color: var(--mar-color); background: rgba(5,150,105,0.06); }
+
+/* KPI ROW */
+.kpi-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 24px; }
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 16px;
+  position: relative; overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-shadow: 0 1px 4px rgba(15,23,42,0.05);
+}
+.kpi:hover { border-color: var(--border2); box-shadow: 0 4px 16px rgba(15,23,42,0.1); }
+.kpi-accent { position: absolute; top:0; left:0; right:0; height:3px; border-radius: var(--radius) var(--radius) 0 0; }
+.kpi-label { font-size:10px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:1.2px; margin-bottom:10px; }
+.kpi-val { font-family:var(--font-mono); font-size:20px; font-weight:600; line-height:1; margin-bottom:6px; }
+.kpi-meta { font-size:11px; color:var(--text-2); }
+.kpi-meta span { color:var(--text-1); font-weight:600; }
+
+/* GRID LAYOUTS */
+.grid-2   { display:grid; grid-template-columns:1fr 1fr;     gap:16px; margin-bottom:16px; }
+.grid-3   { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:16px; }
+.grid-wide{ display:grid; grid-template-columns:2fr 1fr;     gap:16px; margin-bottom:16px; }
+
+/* CHART CARD */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: 0 1px 4px rgba(15,23,42,0.05);
+}
+.card-title {
+  font-size:11px; font-weight:700; color:#94a3b8;
+  text-transform:uppercase; letter-spacing:1.4px;
+  margin-bottom:14px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.card-title span { font-family:var(--font-mono); font-weight:400; color:var(--text-2); font-size:11px; text-transform:none; letter-spacing:0; }
+.chart-wrap { position:relative; }
+
+/* STAT TABLE */
+.stat-table { width:100%; border-collapse:collapse; font-size:12px; }
+.stat-table th {
+  text-align:left; padding:7px 10px;
+  color:#94a3b8; font-size:10px; font-weight:700;
+  letter-spacing:1px; text-transform:uppercase;
+  border-bottom:1px solid var(--border);
+  background: #eef2f9;
+}
+.stat-table td { padding:8px 10px; border-bottom:1px solid var(--border); color:var(--text-1); }
+.stat-table tr:last-child td { border-bottom:none; }
+.stat-table tr:hover td { background:rgba(26,111,212,0.04); }
+.mono { font-family:var(--font-mono); font-size:11px; }
+.c-dep     { color: #059669; }
+.c-wit     { color: #dc2626; }
+.c-net-pos { color: #1a6fd4; }
+.c-neutral { color: var(--text-2); }
+
+/* HEATMAP */
+.hm-wrap { overflow-x:auto; }
+.hm-grid { display:grid; gap:2px; align-items:center; min-width:620px; }
+.hm-header { grid-template-columns:28px repeat(24,1fr); }
+.hm-row    { grid-template-columns:28px repeat(24,1fr); }
+.hm-label-top  { font-family:var(--font-mono); font-size:8px; color:#94a3b8; text-align:center; }
+.hm-label-side { font-size:9px; font-weight:700; color:var(--text-2); text-align:right; padding-right:6px; }
+.hm-cell {
+  height:20px; border-radius:2px;
+  background: #eef2f9;
+  cursor:pointer; transition:transform 0.1s, filter 0.1s; position:relative;
+}
+.hm-cell:hover { transform:scale(1.4); filter:brightness(0.85); z-index:10; }
+
+/* TOOLTIP */
+.tooltip {
+  position:fixed;
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:var(--radius-sm);
+  padding:8px 12px; font-size:11px; color:var(--text-1);
+  pointer-events:none; display:none; z-index:999;
+  white-space:nowrap;
+  box-shadow:0 8px 24px rgba(15,23,42,0.15);
+}
+
+/* COMPARE VIEW */
+.compare-month-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:24px; }
+.cmc {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); padding:20px;
+  position:relative; overflow:hidden;
+  box-shadow:0 1px 4px rgba(15,23,42,0.05);
+}
+.cmc::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:3px;
+  border-radius:var(--radius) var(--radius) 0 0;
+}
+.cmc.jan::before { background:var(--jan-color); }
+.cmc.feb::before { background:var(--feb-color); }
+.cmc.mar::before { background:var(--mar-color); }
+.cmc-month { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:14px; }
+.cmc.jan .cmc-month { color:var(--jan-color); }
+.cmc.feb .cmc-month { color:var(--feb-color); }
+.cmc.mar .cmc-month { color:var(--mar-color); }
+.cmc-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.cmc-row:last-child { margin-bottom:0; padding-top:10px; border-top:1px solid var(--border); }
+.cmc-lbl { font-size:11px; color:var(--text-2); }
+.cmc-v   { font-family:var(--font-mono); font-size:13px; font-weight:500; }
+
+/* CHANGE BADGE */
+.chg { font-family:var(--font-mono); font-size:10px; padding:2px 7px; border-radius:4px; font-weight:600; }
+.chg.pos { background:rgba(5,150,105,0.12);  color:#059669; }
+.chg.neg { background:rgba(220,38,38,0.12);  color:#dc2626; }
+.chg.neu { background:rgba(71,85,105,0.1);   color:var(--text-2); }
+
+/* MINI BAR */
+.mini-bar-wrap { display:flex; align-items:center; gap:6px; }
+.mini-bar-bg   { flex:1; height:3px; background:var(--border); border-radius:2px; overflow:hidden; }
+.mini-bar-fill { height:100%; border-radius:2px; transition:width 0.6s ease; }
+
+/* INSIGHT STRIP */
+.insight-strip { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:4px; }
+.insight {
+  background:#eef2f9; border:1px solid var(--border);
+  border-radius:var(--radius); padding:14px 16px;
+}
+.insight-icon  { font-size:16px; margin-bottom:6px; }
+.insight-label { font-size:10px; font-weight:700; color:var(--text-2); text-transform:uppercase; letter-spacing:1px; margin-bottom:5px; }
+.insight-text  { font-size:12px; color:var(--text-2); line-height:1.5; }
+.insight-text strong { color:var(--text-1); font-weight:600; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width:4px; height:4px; }
+::-webkit-scrollbar-track { background:#f0f4fa; }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px; }
+
+@media (max-width:768px) {
+  .kpi-row { grid-template-columns:repeat(2,1fr); }
+  .grid-2, .grid-wide { grid-template-columns:1fr; }
+  .grid-3  { grid-template-columns:1fr; }
+  .compare-month-cards { grid-template-columns:1fr; }
+  .insight-strip { grid-template-columns:1fr; }
+  .view { padding:20px 16px; }
+  .nav-tabs { padding:0 16px; }
+  .topbar   { padding:0 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="brand-dot"></div>
+    <div>
+      <div class="brand-name">มูลนิธิสมาธิฌาน — Financial Dashboard</div>
+      <div class="brand-sub">ACC: 219-8-81347-0 · Q1/2569</div>
+    </div>
+  </div>
+  <div style="font-family:var(--font-mono);font-size:10px;color:#94a3b8;">14 APR 2026</div>
+</div>
+
+<!-- NAV -->
+<div class="nav-tabs">
+  <button class="nav-tab active" data-view="jan">มกราคม 2569</button>
+  <button class="nav-tab" data-view="feb">กุมภาพันธ์ 2569</button>
+  <button class="nav-tab" data-view="mar">มีนาคม 2569</button>
+  <button class="nav-tab" data-view="compare">⇄ เปรียบเทียบ</button>
+  <button class="nav-tab" data-view="accum">∑ สะสม Q1</button>
+  <button class="nav-tab" data-view="foundation">⚖️ ระเบียบมูลนิธิ</button>
+</div>
+
+<!-- TOOLTIP -->
+<div class="tooltip" id="tooltip"></div>
+
+<!-- ════════════════════════════════════════
+     VIEW: มกราคม
+════════════════════════════════════════ -->
+<div class="view active" id="view-jan">
+  <div class="sec-header">
+    <div>
+      <div class="sec-title">มกราคม 2569</div>
+      <div class="sec-sub">ข้อมูลธุรกรรม 1–31 มกราคม 2026</div>
+    </div>
+    <div class="period-badge jan">01/01/2026 – 31/01/2026</div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-accent" style="background:var(--mar-color)"></div>
+      <div class="kpi-label">รายรับรวม</div>
+      <div class="kpi-val" style="color:var(--mar-color)">฿32,313</div>
+      <div class="kpi-meta"><span>273</span> รายการรับเงิน</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:var(--red)"></div>
+      <div class="kpi-label">รายจ่ายรวม</div>
+      <div class="kpi-val" style="color:var(--red)">฿20,000</div>
+      <div class="kpi-meta"><span>2</span> รายการโอนออก</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:var(--jan-color)"></div>
+      <div class="kpi-label">ยอดสุทธิ</div>
+      <div class="kpi-val" style="color:var(--jan-color)">+฿12,313</div>
+      <div class="kpi-meta">Cash Flow เป็น <span>บวก ✓</span></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:#c2410c"></div>
+      <div class="kpi-label">ธุรกรรมทั้งหมด</div>
+      <div class="kpi-val" style="color:#c2410c">275</div>
+      <div class="kpi-meta">เฉลี่ย <span>8.9/วัน</span> · สูงสุด 23 รายการ</div>
+    </div>
+  </div>
+
+  <div class="grid-wide">
+    <div class="card">
+      <div class="card-title">ยอดรับรายวัน (฿) <span>ม.ค. 2569</span></div>
+      <div class="chart-wrap" style="height:200px"><canvas id="jan-daily"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">ช่องทางรับเงิน</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="jan-channel"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">ยอดรับตามช่วงชั่วโมง (฿)</div>
+      <div class="chart-wrap" style="height:160px"><canvas id="jan-hour"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">สถิติรายการโอนออก</div>
+      <table class="stat-table">
+        <thead><tr><th>วันที่</th><th>ยอด (฿)</th><th>ช่องทาง</th></tr></thead>
+        <tbody>
+          <tr><td class="mono c-neutral">30 ม.ค. 12:30</td><td class="mono c-wit">10,000</td><td>K BIZ</td></tr>
+          <tr><td class="mono c-neutral">30 ม.ค. 12:30</td><td class="mono c-wit">10,000</td><td>K BIZ</td></tr>
+          <tr>
+            <td colspan="3" style="padding-top:10px;">
+              <div style="display:flex;justify-content:space-between;font-size:11px;">
+                <span style="color:var(--text-2)">รวมโอนออก</span>
+                <span class="mono c-wit">฿20,000</span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="insight-strip">
+    <div class="insight">
+      <div class="insight-icon">📅</div>
+      <div class="insight-label">วันที่ยอดสูงสุด</div>
+      <div class="insight-text">วันที่ <strong>26 ม.ค.</strong> รับสูงสุด <strong>฿9,642</strong> — มี 20 รายการ</div>
+    </div>
+    <div class="insight">
+      <div class="insight-icon">⏰</div>
+      <div class="insight-label">ชั่วโมง Peak</div>
+      <div class="insight-text"><strong>10:00–11:00 น.</strong> รับ ฿6,601 สูงสุด รองลงมา 17:00 น. ฿5,220</div>
+    </div>
+    <div class="insight">
+      <div class="insight-icon">📱</div>
+      <div class="insight-label">ช่องทางหลัก</div>
+      <div class="insight-text"><strong>K PLUS</strong> 152 รายการ (฿19,814) vs ต่างธนาคาร 121 รายการ</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     VIEW: กุมภาพันธ์
+════════════════════════════════════════ -->
+<div class="view" id="view-feb">
+  <div class="sec-header">
+    <div>
+      <div class="sec-title">กุมภาพันธ์ 2569</div>
+      <div class="sec-sub">ข้อมูลธุรกรรม 1–28 กุมภาพันธ์ 2026</div>
+    </div>
+    <div class="period-badge feb">01/02/2026 – 28/02/2026</div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-accent" style="background:var(--mar-color)"></div>
+      <div class="kpi-label">รายรับรวม</div>
+      <div class="kpi-val" style="color:var(--mar-color)">฿30,327</div>
+      <div class="kpi-meta"><span>244</span> รายการรับเงิน</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:var(--red)"></div>
+      <div class="kpi-label">รายจ่ายรวม</div>
+      <div class="kpi-val" style="color:var(--red)">฿23,000</div>
+      <div class="kpi-meta"><span>3</span> รายการโอนออก</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:var(--feb-color)"></div>
+      <div class="kpi-label">ยอดสุทธิ</div>
+      <div class="kpi-val" style="color:var(--feb-color)">+฿7,327</div>
+      <div class="kpi-meta">Cash Flow เป็น <span>บวก ✓</span></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:#c2410c"></div>
+      <div class="kpi-label">ธุรกรรมทั้งหมด</div>
+      <div class="kpi-val" style="color:#c2410c">247</div>
+      <div class="kpi-meta">เฉลี่ย <span>8.8/วัน</span> · ต่ำสุดใน 3 เดือน</div>
+    </div>
+  </div>
+
+  <div class="grid-wide">
+    <div class="card">
+      <div class="card-title">ยอดรับรายวัน (฿) <span>ก.พ. 2569</span></div>
+      <div class="chart-wrap" style="height:200px"><canvas id="feb-daily"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">ช่องทางรับเงิน</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="feb-channel"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">ยอดรับตามช่วงชั่วโมง (฿)</div>
+      <div class="chart-wrap" style="height:160px"><canvas id="feb-hour"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">สถิติรายการโอนออก</div>
+      <table class="stat-table">
+        <thead><tr><th>วันที่</th><th>ยอด (฿)</th><th>ช่องทาง</th></tr></thead>
+        <tbody>
+          <tr><td class="mono c-neutral">27 ก.พ. 09:26</td><td class="mono c-wit">10,000</td><td>K BIZ</td></tr>
+          <tr><td class="mono c-neutral">27 ก.พ. 09:26</td><td class="mono c-wit">3,000</td><td>K BIZ</td></tr>
+          <tr><td class="mono c-neutral">27 ก.พ. 09:26</td><td class="mono c-wit">10,000</td><td>K BIZ</td></tr>
+          <tr>
+            <td colspan="3" style="padding-top:10px;">
+              <div style="display:flex;justify-content:space-between;font-size:11px;">
+                <span style="color:var(--text-2)">รวมโอนออก</span>
+                <span class="mono c-wit">฿23,000</span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="insight-strip">
+    <div class="insight">
+      <div class="insight-icon">📅</div>
+      <div class="insight-label">วันที่ยอดสูงสุด</div>
+      <div class="insight-text">วันที่ <strong>23 ก.พ.</strong> รับสูงสุด <strong>฿6,602</strong> — 12 รายการ</div>
+    </div>
+    <div class="insight">
+      <div class="insight-icon">⏰</div>
+      <div class="insight-label">ชั่วโมง Peak</div>
+      <div class="insight-text"><strong>08:00–09:00 น.</strong> รับ ฿7,937 สูงสุด รองลงมา 18:00 น. ฿6,051</div>
+    </div>
+    <div class="insight">
+      <div class="insight-icon">📱</div>
+      <div class="insight-label">ช่องทางหลัก</div>
+      <div class="insight-text"><strong>K PLUS</strong> 131 รายการ (฿19,905) vs ต่างธนาคาร 113 รายการ</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     VIEW: มีนาคม
+════════════════════════════════════════ -->
+<div class="view" id="view-mar">
+  <div class="sec-header">
+    <div>
+      <div class="sec-title">มีนาคม 2569</div>
+      <div class="sec-sub">ข้อมูลธุรกรรม 1–31 มีนาคม 2026</div>
+    </div>
+    <div class="period-badge mar">01/03/2026 – 31/03/2026</div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-accent" style="background:var(--mar-color)"></div>
+      <div class="kpi-label">รายรับรวม</div>
+      <div class="kpi-val" style="color:var(--mar-color)">฿41,296</div>
+      <div class="kpi-meta"><span>264</span> รายการรับเงิน</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:var(--red)"></div>
+      <div class="kpi-label">รายจ่ายรวม</div>
+      <div class="kpi-val" style="color:var(--red)">฿38,000</div>
+      <div class="kpi-meta"><span>4</span> รายการโอนออก · สูงสุด</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:var(--mar-color)"></div>
+      <div class="kpi-label">ยอดสุทธิ</div>
+      <div class="kpi-val" style="color:var(--mar-color)">+฿3,296</div>
+      <div class="kpi-meta">Cash Flow เป็น <span>บวก ✓</span></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:#c2410c"></div>
+      <div class="kpi-label">ธุรกรรมทั้งหมด</div>
+      <div class="kpi-val" style="color:#c2410c">268</div>
+      <div class="kpi-meta">เฉลี่ย <span>8.6/วัน</span> · รายรับ/รายการสูงสุด</div>
+    </div>
+  </div>
+
+  <div class="grid-wide">
+    <div class="card">
+      <div class="card-title">ยอดรับรายวัน (฿) <span>มี.ค. 2569</span></div>
+      <div class="chart-wrap" style="height:200px"><canvas id="mar-daily"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">ช่องทางรับเงิน</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="mar-channel"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">ยอดรับตามช่วงชั่วโมง (฿)</div>
+      <div class="chart-wrap" style="height:160px"><canvas id="mar-hour"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">สถิติรายการโอนออก</div>
+      <table class="stat-table">
+        <thead><tr><th>วันที่</th><th>ยอด (฿)</th><th>ช่องทาง</th></tr></thead>
+        <tbody>
+          <tr><td class="mono c-neutral">17 มี.ค. 13:19</td><td class="mono c-wit">15,000</td><td>K BIZ</td></tr>
+          <tr><td class="mono c-neutral">30 มี.ค. 06:30</td><td class="mono c-wit">10,000</td><td>K BIZ</td></tr>
+          <tr><td class="mono c-neutral">30 มี.ค. 06:30</td><td class="mono c-wit">3,000</td><td>K BIZ</td></tr>
+          <tr><td class="mono c-neutral">30 มี.ค. 06:29</td><td class="mono c-wit">10,000</td><td>K BIZ</td></tr>
+          <tr>
+            <td colspan="3" style="padding-top:10px;">
+              <div style="display:flex;justify-content:space-between;font-size:11px;">
+                <span style="color:var(--text-2)">รวมโอนออก</span>
+                <span class="mono c-wit">฿38,000</span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="insight-strip">
+    <div class="insight">
+      <div class="insight-icon">📅</div>
+      <div class="insight-label">วันที่ยอดสูงสุด</div>
+      <div class="insight-text">วันที่ <strong>16 มี.ค.</strong> รับสูงสุด <strong>฿10,128</strong> — 8 รายการเท่านั้น</div>
+    </div>
+    <div class="insight">
+      <div class="insight-icon">⏰</div>
+      <div class="insight-label">ชั่วโมง Peak</div>
+      <div class="insight-text"><strong>10:00–11:00 น.</strong> รับ ฿11,003 สูงสุดของทุกเดือน</div>
+    </div>
+    <div class="insight">
+      <div class="insight-icon">📱</div>
+      <div class="insight-label">ช่องทางหลัก</div>
+      <div class="insight-text">ต่างธนาคาร <strong>146 รายการ</strong> แซงหน้า K PLUS 118 รายการ เป็นครั้งแรก</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     VIEW: เปรียบเทียบ
+════════════════════════════════════════ -->
+<div class="view" id="view-compare">
+  <div class="sec-header">
+    <div>
+      <div class="sec-title">เปรียบเทียบ Q1/2569</div>
+      <div class="sec-sub">ม.ค. – มี.ค. 2026 · บัญชี 219-8-81347-0</div>
+    </div>
+  </div>
+
+  <!-- MONTHLY CARD TRIO -->
+  <div class="compare-month-cards">
+    <div class="cmc jan">
+      <div class="cmc-month">มกราคม 2569</div>
+      <div class="cmc-row"><span class="cmc-lbl">รายรับ</span><span class="cmc-v c-dep">฿32,313</span></div>
+      <div class="cmc-row"><span class="cmc-lbl">รายจ่าย</span><span class="cmc-v c-wit">฿20,000</span></div>
+      <div class="cmc-row"><span class="cmc-lbl">ธุรกรรม</span><span class="cmc-v">275</span></div>
+      <div class="cmc-row"><span class="cmc-lbl">เฉลี่ย/รายการ</span><span class="cmc-v">฿118</span></div>
+      <div class="cmc-row"><span class="cmc-lbl">สุทธิ</span><span class="cmc-v c-net-pos">+฿12,313</span></div>
+    </div>
+    <div class="cmc feb">
+      <div class="cmc-month">กุมภาพันธ์ 2569</div>
+      <div class="cmc-row">
+        <span class="cmc-lbl">รายรับ</span>
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span class="cmc-v c-dep">฿30,327</span>
+          <span class="chg neg">−6.1%</span>
+        </span>
+      </div>
+      <div class="cmc-row">
+        <span class="cmc-lbl">รายจ่าย</span>
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span class="cmc-v c-wit">฿23,000</span>
+          <span class="chg neg">+15%</span>
+        </span>
+      </div>
+      <div class="cmc-row">
+        <span class="cmc-lbl">ธุรกรรม</span>
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span class="cmc-v">247</span>
+          <span class="chg neg">−10.2%</span>
+        </span>
+      </div>
+      <div class="cmc-row"><span class="cmc-lbl">เฉลี่ย/รายการ</span><span class="cmc-v">฿124</span></div>
+      <div class="cmc-row"><span class="cmc-lbl">สุทธิ</span><span class="cmc-v c-net-pos">+฿7,327</span></div>
+    </div>
+    <div class="cmc mar">
+      <div class="cmc-month">มีนาคม 2569</div>
+      <div class="cmc-row">
+        <span class="cmc-lbl">รายรับ</span>
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span class="cmc-v c-dep">฿41,296</span>
+          <span class="chg pos">+36.2%</span>
+        </span>
+      </div>
+      <div class="cmc-row">
+        <span class="cmc-lbl">รายจ่าย</span>
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span class="cmc-v c-wit">฿38,000</span>
+          <span class="chg neg">+65.2%</span>
+        </span>
+      </div>
+      <div class="cmc-row">
+        <span class="cmc-lbl">ธุรกรรม</span>
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span class="cmc-v">268</span>
+          <span class="chg pos">+8.5%</span>
+        </span>
+      </div>
+      <div class="cmc-row"><span class="cmc-lbl">เฉลี่ย/รายการ</span><span class="cmc-v">฿156</span></div>
+      <div class="cmc-row"><span class="cmc-lbl">สุทธิ</span><span class="cmc-v c-net-pos">+฿3,296</span></div>
+    </div>
+  </div>
+
+  <!-- COMPARE CHARTS ROW -->
+  <div class="grid-2" style="margin-bottom:16px;">
+    <div class="card">
+      <div class="card-title">รายรับ vs รายจ่าย — รายเดือน</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="cmp-bar"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">ยอดสุทธิ (Net Cash Flow)</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="cmp-net"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title">ยอดรับรายวัน — ทั้ง 3 เดือนซ้อนกัน</div>
+    <div class="chart-wrap" style="height:220px"><canvas id="cmp-daily-overlay"></canvas></div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title">Heatmap ยอดรับตามชั่วโมง — เปรียบเทียบ 3 เดือน <span>ความเข้มสี = มูลค่า (฿) เทียบ max</span></div>
+    <div class="hm-wrap" id="heatmap" style="margin-top:8px;"></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">สัดส่วนช่องทางรับเงิน — แต่ละเดือน (%)</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="cmp-channel-grouped"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">จำนวนรายการต่อเดือน</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="cmp-txcount"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     VIEW: สะสม Q1
+════════════════════════════════════════ -->
+<div class="view" id="view-accum">
+  <div class="sec-header">
+    <div>
+      <div class="sec-title">ยอดสะสม Q1/2569</div>
+      <div class="sec-sub">สะสมรวม มกราคม – มีนาคม 2026 · ธนาคารกสิกรไทย</div>
+    </div>
+    <div style="font-family:var(--font-mono);font-size:11px;padding:4px 12px;border-radius:20px;border:1px solid rgba(180,83,9,0.35);color:#b45309;background:rgba(180,83,9,0.06);">01/01/2026 – 31/03/2026</div>
+  </div>
+
+  <!-- KPI Q1 -->
+  <div class="kpi-row" style="grid-template-columns:repeat(4,1fr);">
+    <div class="kpi">
+      <div class="kpi-accent" style="background:#059669"></div>
+      <div class="kpi-label">รายรับสะสม Q1</div>
+      <div class="kpi-val" style="color:#059669">฿103,935</div>
+      <div class="kpi-meta"><span>781</span> รายการรับเงิน</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:#dc2626"></div>
+      <div class="kpi-label">รายจ่ายสะสม Q1</div>
+      <div class="kpi-val" style="color:#dc2626">฿81,000</div>
+      <div class="kpi-meta"><span>9</span> รายการโอนออก</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:#b45309"></div>
+      <div class="kpi-label">ยอดสุทธิสะสม Q1</div>
+      <div class="kpi-val" style="color:#b45309">+฿22,935</div>
+      <div class="kpi-meta">Net ทุกเดือนเป็น <span>บวก ✓</span></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:#1a6fd4"></div>
+      <div class="kpi-label">ธุรกรรมสะสม Q1</div>
+      <div class="kpi-val" style="color:#1a6fd4">790</div>
+      <div class="kpi-meta">เฉลี่ย <span>8.7/วัน</span> ตลอด 90 วัน</div>
+    </div>
+  </div>
+
+  <!-- ACCUMULATED LINE CHART full -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title">ยอดรับสะสมต่อเนื่อง (Cumulative Deposit) — Q1/2569 <span>90 วัน</span></div>
+    <div class="chart-wrap" style="height:240px"><canvas id="accum-cumulative"></canvas></div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:16px;">
+    <!-- Running Net -->
+    <div class="card">
+      <div class="card-title">Net Cash Flow สะสม (฿) <span>หลังหักรายจ่าย</span></div>
+      <div class="chart-wrap" style="height:200px"><canvas id="accum-net-running"></canvas></div>
+    </div>
+    <!-- Daily deposit all 90 days bar -->
+    <div class="card">
+      <div class="card-title">ยอดรับรายวัน — 90 วันต่อเนื่อง</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="accum-daily90"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:16px;">
+    <!-- Stacked monthly contribution -->
+    <div class="card">
+      <div class="card-title">สัดส่วนรายรับต่อ Q1 รวม (%) <span>Stacked</span></div>
+      <div class="chart-wrap" style="height:200px"><canvas id="accum-share"></canvas></div>
+    </div>
+    <!-- Avg per day per month -->
+    <div class="card">
+      <div class="card-title">ค่าเฉลี่ยยอดรับต่อวัน — รายเดือน (฿/วัน)</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="accum-avg-daily"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Progress bars Q1 summary -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title">สรุปสัดส่วนยอดรับ-จ่ายสะสม แต่ละเดือนเทียบ Q1 รวม</div>
+    <div id="accum-progress-bars" style="padding:8px 0;"></div>
+  </div>
+
+  <!-- Milestone table -->
+  <div class="card">
+    <div class="card-title">ตารางเหตุการณ์สำคัญ Q1/2569</div>
+    <table class="stat-table">
+      <thead><tr><th>วันที่</th><th>เหตุการณ์</th><th>ยอด (฿)</th><th>ประเภท</th><th>เดือน</th></tr></thead>
+      <tbody>
+        <tr><td class="mono c-neutral">26 ม.ค.</td><td>วันที่รายรับสูงสุด — ม.ค.</td><td class="mono c-dep">9,642</td><td><span class="chg pos">รับ</span></td><td><span style="color:#1a6fd4;font-size:11px;font-weight:700;">ม.ค.</span></td></tr>
+        <tr><td class="mono c-neutral">30 ม.ค.</td><td>โอนออก K BIZ × 2</td><td class="mono c-wit">20,000</td><td><span class="chg neg">จ่าย</span></td><td><span style="color:#1a6fd4;font-size:11px;font-weight:700;">ม.ค.</span></td></tr>
+        <tr><td class="mono c-neutral">23 ก.พ.</td><td>วันที่รายรับสูงสุด — ก.พ.</td><td class="mono c-dep">6,602</td><td><span class="chg pos">รับ</span></td><td><span style="color:#7c3aed;font-size:11px;font-weight:700;">ก.พ.</span></td></tr>
+        <tr><td class="mono c-neutral">27 ก.พ.</td><td>โอนออก K BIZ × 3</td><td class="mono c-wit">23,000</td><td><span class="chg neg">จ่าย</span></td><td><span style="color:#7c3aed;font-size:11px;font-weight:700;">ก.พ.</span></td></tr>
+        <tr><td class="mono c-neutral">16 มี.ค.</td><td>วันที่รายรับสูงสุด — มี.ค.</td><td class="mono c-dep">10,128</td><td><span class="chg pos">รับ</span></td><td><span style="color:#059669;font-size:11px;font-weight:700;">มี.ค.</span></td></tr>
+        <tr><td class="mono c-neutral">17 มี.ค.</td><td>โอนออก K BIZ ก้อนใหญ่</td><td class="mono c-wit">15,000</td><td><span class="chg neg">จ่าย</span></td><td><span style="color:#059669;font-size:11px;font-weight:700;">มี.ค.</span></td></tr>
+        <tr><td class="mono c-neutral">30 มี.ค.</td><td>โอนออก K BIZ × 3</td><td class="mono c-wit">23,000</td><td><span class="chg neg">จ่าย</span></td><td><span style="color:#059669;font-size:11px;font-weight:700;">มี.ค.</span></td></tr>
+        <tr style="background:rgba(180,83,9,0.04);">
+          <td class="mono" style="color:#b45309;">Q1 รวม</td>
+          <td style="font-weight:600;">สะสมทั้งไตรมาส</td>
+          <td class="mono" style="color:#059669;">103,935 รับ</td>
+          <td><span class="mono" style="color:#dc2626;font-size:11px;">81,000 จ่าย</span></td>
+          <td><span class="mono" style="color:#b45309;font-size:11px;">Net +22,935</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     VIEW: ระเบียบมูลนิธิ — Multi-Framework
+════════════════════════════════════════ -->
+<div class="view" id="view-foundation">
+  <div class="sec-header">
+    <div>
+      <div class="sec-title">ตรวจสอบการเงินตามกรอบกฎหมายมูลนิธิไทย</div>
+      <div class="sec-sub">มูลนิธิสมาธิฌาน · Q1/2569 · บัญชี 219-8-81347-0 · 4 กรอบกฎหมาย</div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <span style="font-family:var(--font-mono);font-size:10px;padding:3px 10px;border-radius:12px;border:1px solid rgba(147,51,234,0.4);color:#9333ea;background:rgba(147,51,234,0.07);">ป.พ.พ.</span>
+      <span style="font-family:var(--font-mono);font-size:10px;padding:3px 10px;border-radius:12px;border:1px solid rgba(180,83,9,0.4);color:#b45309;background:rgba(180,83,9,0.07);">ประมวลรัษฎากร</span>
+      <span style="font-family:var(--font-mono);font-size:10px;padding:3px 10px;border-radius:12px;border:1px solid rgba(5,150,105,0.4);color:#059669;background:rgba(5,150,105,0.07);">กค.704</span>
+      <span style="font-family:var(--font-mono);font-size:10px;padding:3px 10px;border-radius:12px;border:1px solid rgba(26,111,212,0.4);color:#1a6fd4;background:rgba(26,111,212,0.07);">กรมการปกครอง</span>
+    </div>
+  </div>
+
+
+  <!-- ════ กรอบกฎหมาย 4 ชุด ════ -->
+  <!-- Sub-tabs for each framework -->
+  <div style="display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;" id="law-tabs">
+    <button class="law-tab active" data-law="ppv" style="padding:7px 16px;border-radius:7px;border:1px solid rgba(147,51,234,0.4);background:rgba(147,51,234,0.12);color:#9333ea;font-family:var(--font-sans);font-size:12px;font-weight:700;cursor:pointer;">① ป.พ.พ.</button>
+    <button class="law-tab" data-law="rev" style="padding:7px 16px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--text-2);font-family:var(--font-sans);font-size:12px;font-weight:700;cursor:pointer;">② ประมวลรัษฎากร</button>
+    <button class="law-tab" data-law="fin" style="padding:7px 16px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--text-2);font-family:var(--font-sans);font-size:12px;font-weight:700;cursor:pointer;">③ ประกาศ กค.704</button>
+    <button class="law-tab" data-law="dopa" style="padding:7px 16px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--text-2);font-family:var(--font-sans);font-size:12px;font-weight:700;cursor:pointer;">④ กรมการปกครอง</button>
+  </div>
+
+  <!-- ── กรอบ 1: ป.พ.พ. ── -->
+  <div class="law-panel" id="law-ppv">
+    <div class="card" style="margin-bottom:14px;border-color:rgba(147,51,234,0.2);background:rgba(147,51,234,0.03);">
+      <div class="card-title" style="color:#9333ea;">① ประมวลกฎหมายแพ่งและพาณิชย์ (ป.พ.พ.) — มาตรา 110–130</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-size:12px;">
+        <div style="background:#eef2f9;border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;font-weight:700;color:#9333ea;margin-bottom:6px;">มาตรา 110</div>
+          <div style="color:var(--text-2);line-height:1.5;">จัดทำบัญชีรายรับ-รายจ่าย และงบดุล <strong style="color:#0f172a;">ส่งนายทะเบียนประจำปี</strong> ภายใน 30 มิ.ย.</div>
+        </div>
+        <div style="background:#eef2f9;border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;font-weight:700;color:#b45309;margin-bottom:6px;">มาตรา 114</div>
+          <div style="color:var(--text-2);line-height:1.5;">ทรัพย์สินต้องใช้ <strong style="color:#0f172a;">ตรงวัตถุประสงค์ตราสาร</strong> เท่านั้น ห้ามใช้ส่วนตัว</div>
+        </div>
+        <div style="background:#eef2f9;border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;font-weight:700;color:#059669;margin-bottom:6px;">มาตรา 120</div>
+          <div style="color:var(--text-2);line-height:1.5;">รายจ่ายต้องมี <strong style="color:#0f172a;">มติกรรมการ</strong> และเอกสารประกอบครบถ้วน</div>
+        </div>
+        <div style="background:#eef2f9;border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;font-weight:700;color:#1a6fd4;margin-bottom:6px;">มาตรา 126</div>
+          <div style="color:var(--text-2);line-height:1.5;">กรรมการไม่มีสิทธิ์รับ <strong style="color:#0f172a;">ผลประโยชน์</strong> จากมูลนิธิ เว้นแต่ที่กำหนดไว้</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px;">
+      <div style="background:rgba(5,150,105,0.06);border:1px solid rgba(5,150,105,0.2);border-radius:10px;padding:16px;">
+        <div style="font-size:10px;font-weight:700;color:#059669;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">มาตรา 114 — ตรวจสอบ</div>
+        <div style="font-size:13px;color:#0f172a;margin-bottom:4px;">รายจ่ายสาธารณกุศล <span style="font-family:var(--font-mono);color:#059669;">฿66,000</span></div>
+        <div style="font-size:11px;color:#475569;">= 81.5% ของรายจ่ายรวม → ตรงวัตถุประสงค์มูลนิธิ ✓</div>
+      </div>
+      <div style="background:rgba(5,150,105,0.06);border:1px solid rgba(5,150,105,0.2);border-radius:10px;padding:16px;">
+        <div style="font-size:10px;font-weight:700;color:#059669;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">มาตรา 110 — ตรวจสอบ</div>
+        <div style="font-size:13px;color:#0f172a;margin-bottom:4px;">งบรายรับ-รายจ่าย Q1 ครบ</div>
+        <div style="font-size:11px;color:#475569;">ต้องส่งนายทะเบียนภายใน 30 มิ.ย. 2569 ✓ พร้อมแล้ว</div>
+      </div>
+      <div style="background:rgba(180,83,9,0.06);border:1px solid rgba(180,83,9,0.2);border-radius:10px;padding:16px;">
+        <div style="font-size:10px;font-weight:700;color:#b45309;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">มาตรา 120 — ข้อแนะนำ</div>
+        <div style="font-size:13px;color:#0f172a;margin-bottom:4px;">รายจ่าย K BIZ 9 รายการ</div>
+        <div style="font-size:11px;color:#475569;">⚠️ ควรมีใบสำคัญจ่าย + มติกรรมการรับรองทุกรายการ</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── กรอบ 2: ประมวลรัษฎากร ── -->
+  <div class="law-panel" id="law-rev" style="display:none;">
+    <div class="card" style="margin-bottom:14px;border-color:rgba(180,83,9,0.2);background:rgba(180,83,9,0.03);">
+      <div class="card-title" style="color:#b45309;">② ประมวลรัษฎากร — ภาษีมูลนิธิและองค์กรสาธารณกุศล</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-size:12px;">
+        <div style="background:#eef2f9;border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;font-weight:700;color:#b45309;margin-bottom:6px;">มาตรา 47(7)(ข)</div>
+          <div style="color:var(--text-2);line-height:1.5;">มูลนิธิที่ได้รับประกาศ กค. → ผู้บริจาค <strong style="color:#0f172a;">หักลดหย่อนภาษี</strong> ได้ 2 เท่า</div>
+        </div>
+        <div style="background:#eef2f9;border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;font-weight:700;color:#dc2626;margin-bottom:6px;">ภ.ง.ด.55</div>
+          <div style="color:var(--text-2);line-height:1.5;">มูลนิธิที่ <strong style="color:#dc2626;">ยังไม่ได้</strong>รับประกาศ กค. ต้องยื่น <strong style="color:#0f172a;">ภ.ง.ด.55</strong> ใน 150 วัน</div>
+        </div>
+        <div style="background:#eef2f9;border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;font-weight:700;color:#9333ea;margin-bottom:6px;">อัตราภาษี 10%</div>
+          <div style="color:var(--text-2);line-height:1.5;">รายได้จาก ดอกเบี้ย เงินปันผล ค่าเช่า ค่าสิทธิ → เสียภาษี <strong style="color:#0f172a;">10%</strong> ก่อนหักค่าใช้จ่าย</div>
+        </div>
+        <div style="background:#eef2f9;border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;font-weight:700;color:#1a6fd4;margin-bottom:6px;">ภาษีหัก ณ ที่จ่าย</div>
+          <div style="color:var(--text-2);line-height:1.5;">มูลนิธิมีหน้าที่ <strong style="color:#0f172a;">หักภาษี ณ ที่จ่าย</strong> และยื่น ภ.ง.ด.1/3 ภายใน 7 วันสิ้นเดือน</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+      <div class="card">
+        <div class="card-title">สถานะภาษีเงินบริจาค Q1/2569</div>
+        <table class="stat-table">
+          <thead><tr><th>ประเภทรายได้</th><th>ยอด (฿)</th><th>ต้องเสียภาษี?</th><th>หมายเหตุ</th></tr></thead>
+          <tbody>
+            <tr><td>เงินบริจาคทั่วไป</td><td class="mono c-dep">103,935</td><td><span class="chg pos">ยกเว้น ✓</span></td><td style="font-size:11px;color:var(--text-2);">รายได้หลักมูลนิธิ ไม่ต้องเสียภาษี</td></tr>
+            <tr><td>ดอกเบี้ยเงินฝาก</td><td class="mono" style="color:#94a3b8;">—</td><td><span style="font-size:11px;color:#94a3b8;">N/A</span></td><td style="font-size:11px;color:var(--text-2);">ถ้ามี → เสีย 10% ก่อนหักค่าใช้จ่าย</td></tr>
+            <tr><td>ค่าเช่า/ค่าสิทธิ</td><td class="mono" style="color:#94a3b8;">—</td><td><span style="font-size:11px;color:#94a3b8;">N/A</span></td><td style="font-size:11px;color:var(--text-2);">ถ้ามี → เสีย 10%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-title">หน้าที่ยื่นแบบ — Timeline 2569</div>
+        <div style="position:relative;padding-left:20px;">
+          <div style="position:absolute;left:7px;top:0;bottom:0;width:1px;background:var(--border);"></div>
+          <div style="margin-bottom:12px;position:relative;">
+            <div style="position:absolute;left:-16px;top:4px;width:8px;height:8px;border-radius:50%;background:#059669;"></div>
+            <div style="font-size:12px;font-weight:600;color:#0f172a;">ทุกเดือน</div>
+            <div style="font-size:11px;color:#475569;">ยื่น ภ.ง.ด.1/3 หากมีการจ่ายเงินค่าจ้าง/บริการ ภายใน 7 วันสิ้นเดือน</div>
+          </div>
+          <div style="margin-bottom:12px;position:relative;">
+            <div style="position:absolute;left:-16px;top:4px;width:8px;height:8px;border-radius:50%;background:#b45309;"></div>
+            <div style="font-size:12px;font-weight:600;color:#0f172a;">ม.ค. 2570 (ภายใน)</div>
+            <div style="font-size:11px;color:#475569;">ยื่น ภ.ง.ด.2ก สรุปการจ่ายดอกเบี้ย/เงินปันผลทั้งปี (ถ้ามี)</div>
+          </div>
+          <div style="margin-bottom:12px;position:relative;">
+            <div style="position:absolute;left:-16px;top:4px;width:8px;height:8px;border-radius:50%;background:#9333ea;"></div>
+            <div style="font-size:12px;font-weight:600;color:#0f172a;">150 วันหลังสิ้นปีบัญชี</div>
+            <div style="font-size:11px;color:#475569;">ยื่น ภ.ง.ด.55 (ถ้ายังไม่ได้รับประกาศ กค.) — ≈ 29 พ.ค. 2570</div>
+          </div>
+          <div style="position:relative;">
+            <div style="position:absolute;left:-16px;top:4px;width:8px;height:8px;border-radius:50%;background:#1a6fd4;"></div>
+            <div style="font-size:12px;font-weight:600;color:#0f172a;">30 มิ.ย. ทุกปี</div>
+            <div style="font-size:11px;color:#475569;">ส่งงบการเงินประจำปีต่อนายทะเบียน ตาม ป.พ.พ. มาตรา 110</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- ภาษีจากรายรับ Q1 -->
+    <div class="card" style="background:rgba(220,38,38,0.04);border-color:rgba(220,38,38,0.2);">
+      <div class="card-title" style="color:#dc2626;">⚠️ ประเด็นภาษีที่ต้องระวัง — Q1/2569</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:12px;">
+        <div style="padding:12px;background:#eef2f9;border-radius:8px;border:1px solid var(--border);">
+          <div style="font-weight:700;color:#b45309;margin-bottom:6px;">สถานะ องค์การสาธารณกุศล</div>
+          <div style="color:#475569;line-height:1.5;">มูลนิธิสมาธิฌาน<br><strong style="color:#dc2626;">ยังไม่ปรากฏ</strong>ในรายชื่อ กค. → ผู้บริจาคหักภาษีได้แค่ 1 เท่า และมูลนิธิมีหน้าที่ยื่น ภ.ง.ด.55</div>
+        </div>
+        <div style="padding:12px;background:#eef2f9;border-radius:8px;border:1px solid var(--border);">
+          <div style="font-weight:700;color:#059669;margin-bottom:6px;">ผลกระทบต่อผู้บริจาค</div>
+          <div style="color:#475569;line-height:1.5;">ถ้าได้รับประกาศ กค. → ผู้บริจาคหักลดหย่อนได้ <strong style="color:#059669;">2 เท่า</strong> จะดึงดูดการบริจาคได้มากขึ้น</div>
+        </div>
+        <div style="padding:12px;background:#eef2f9;border-radius:8px;border:1px solid var(--border);">
+          <div style="font-weight:700;color:#1a6fd4;margin-bottom:6px;">เงินบริจาค Q1 ฿103,935</div>
+          <div style="color:#475569;line-height:1.5;">เป็นเงินบริจาคล้วน → <strong style="color:#059669;">ไม่ต้องเสียภาษีเงินได้นิติบุคคล</strong> ไม่ว่าจะได้รับประกาศหรือไม่</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── กรอบ 3: ประกาศ กค.704 ── -->
+  <div class="law-panel" id="law-fin" style="display:none;">
+    <div class="card" style="margin-bottom:14px;border-color:rgba(5,150,105,0.2);background:rgba(5,150,105,0.03);">
+      <div class="card-title" style="color:#059669;">③ ประกาศกระทรวงการคลัง (ฉบับที่ 704) — เกณฑ์องค์การสาธารณกุศล</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-size:12px;">
+        <div style="background:#eef2f9;border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;font-weight:700;color:#059669;margin-bottom:6px;">ข้อ 1 — นิติบุคคล</div>
+          <div style="color:var(--text-2);line-height:1.5;">ต้องมีฐานะเป็น <strong style="color:#0f172a;">นิติบุคคล</strong> จดทะเบียนถูกต้องตามกฎหมาย</div>
+        </div>
+        <div style="background:#eef2f9;border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;font-weight:700;color:#b45309;margin-bottom:6px;">ข้อ 4 — รายได้</div>
+          <div style="color:var(--text-2);line-height:1.5;">รายได้ต้อง<strong style="color:#0f172a;">ไม่มาจากการค้า</strong> ยกเว้นกิจกรรมศาสนา/การศึกษา</div>
+        </div>
+        <div style="background:#eef2f9;border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;font-weight:700;color:#9333ea;margin-bottom:6px;">ข้อ 4(4) — รายจ่าย</div>
+          <div style="color:var(--text-2);line-height:1.5;">รายจ่ายกุศลต้อง<strong style="color:#0f172a;">กระจายทั่วไป</strong> ห้ามให้ประโยชน์เฉพาะบุคคล/กลุ่ม</div>
+        </div>
+        <div style="background:#eef2f9;border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;font-weight:700;color:#dc2626;margin-bottom:6px;">ข้อ 6 — อายุ 3 ปี</div>
+          <div style="color:var(--text-2);line-height:1.5;">มูลนิธิต้องจัดตั้ง<strong style="color:#0f172a;">ครบ 3 ปี</strong> จึงจะยื่นขอได้</div>
+        </div>
+      </div>
+    </div>
+    <!-- Checklist -->
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-title">Checklist คุณสมบัติขอเป็นองค์การสาธารณกุศล — มูลนิธิสมาธิฌาน</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" id="chk-container">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+    <div class="card" style="background:rgba(5,150,105,0.04);border-color:rgba(5,150,105,0.2);">
+      <div class="card-title" style="color:#059669;">ผลประโยชน์ที่จะได้รับเมื่อได้รับประกาศ กค.</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:12px;">
+        <div style="padding:12px;background:#eef2f9;border-radius:8px;border:1px solid var(--border);">
+          <div style="font-size:18px;margin-bottom:6px;">💰</div>
+          <div style="font-weight:700;color:#0f172a;margin-bottom:4px;">ผู้บริจาคหักภาษีได้ 2 เท่า</div>
+          <div style="color:#475569;line-height:1.5;">บริจาค ฿100 → หักลดหย่อนได้ ฿200 ดึงดูดผู้บริจาครายใหญ่</div>
+        </div>
+        <div style="padding:12px;background:#eef2f9;border-radius:8px;border:1px solid var(--border);">
+          <div style="font-size:18px;margin-bottom:6px;">🏦</div>
+          <div style="font-weight:700;color:#0f172a;margin-bottom:4px;">ยกเว้นภาษีเงินได้นิติบุคคล</div>
+          <div style="color:#475569;line-height:1.5;">รายได้ที่เข้าลักษณะ ม.40(1)–(7) ได้รับยกเว้น เช่น ดอกเบี้ยบางส่วน</div>
+        </div>
+        <div style="padding:12px;background:#eef2f9;border-radius:8px;border:1px solid var(--border);">
+          <div style="font-size:18px;margin-bottom:6px;">📈</div>
+          <div style="font-weight:700;color:#0f172a;margin-bottom:4px;">ความน่าเชื่อถือสูงขึ้น</div>
+          <div style="color:#475569;line-height:1.5;">ปรากฏชื่อในราชกิจจานุเบกษา เพิ่มความโปร่งใสและความไว้วางใจ</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── กรอบ 4: กรมการปกครอง ── -->
+  <div class="law-panel" id="law-dopa" style="display:none;">
+    <div class="card" style="margin-bottom:14px;border-color:rgba(26,111,212,0.2);background:rgba(26,111,212,0.03);">
+      <div class="card-title" style="color:#1a6fd4;">④ กรมการปกครอง — ระเบียบการกำกับดูแลมูลนิธิ</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-size:12px;">
+        <div style="background:#eef2f9;border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;font-weight:700;color:#1a6fd4;margin-bottom:6px;">รายงานประจำปี</div>
+          <div style="color:var(--text-2);line-height:1.5;">ส่ง <strong style="color:#0f172a;">รายงานกิจกรรม + งบการเงิน</strong> ต่อนายทะเบียนภายใน 30 มิ.ย. ทุกปี</div>
+        </div>
+        <div style="background:#eef2f9;border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;font-weight:700;color:#b45309;margin-bottom:6px;">การเปลี่ยนแปลงกรรมการ</div>
+          <div style="color:var(--text-2);line-height:1.5;">แจ้งนายทะเบียนภายใน <strong style="color:#0f172a;">14 วัน</strong> เมื่อมีการเปลี่ยนแปลงคณะกรรมการ</div>
+        </div>
+        <div style="background:#eef2f9;border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;font-weight:700;color:#059669;margin-bottom:6px;">การแก้ไขตราสาร</div>
+          <div style="color:var(--text-2);line-height:1.5;">ต้องได้รับ <strong style="color:#0f172a;">อนุญาตนายทะเบียน</strong> ก่อนจึงจะมีผล</div>
+        </div>
+        <div style="background:#eef2f9;border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;font-weight:700;color:#9333ea;margin-bottom:6px;">การตรวจสอบ</div>
+          <div style="color:var(--text-2);line-height:1.5;">นายทะเบียนมีอำนาจ <strong style="color:#0f172a;">ตรวจสอบบัญชี</strong> และขอเอกสารได้ทุกเวลา</div>
+        </div>
+      </div>
+    </div>
+    <!-- Timeline compliance -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+      <div class="card">
+        <div class="card-title">ปฏิทินการรายงานประจำปี 2569</div>
+        <div style="font-size:12px;">
+          <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
+            <div style="width:36px;height:36px;border-radius:8px;background:rgba(5,150,105,0.15);border:1px solid rgba(5,150,105,0.3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#059669;flex-shrink:0;">Q1</div>
+            <div><div style="color:#0f172a;font-weight:600;">ม.ค.–มี.ค. 2569</div><div style="color:#475569;">จัดทำบัญชีรายไตรมาส (ภายใน)</div></div>
+            <span class="chg pos" style="margin-left:auto;">✓ แล้ว</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
+            <div style="width:36px;height:36px;border-radius:8px;background:rgba(180,83,9,0.15);border:1px solid rgba(180,83,9,0.3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#b45309;flex-shrink:0;">Q2</div>
+            <div><div style="color:#0f172a;font-weight:600;">เม.ย.–มิ.ย. 2569</div><div style="color:#475569;">ส่งรายงานปี 2568 ต่อนายทะเบียน → ภายใน 30 มิ.ย.</div></div>
+            <span class="chg neg" style="margin-left:auto;">⏳ รอ</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
+            <div style="width:36px;height:36px;border-radius:8px;background:rgba(26,111,212,0.15);border:1px solid rgba(26,111,212,0.3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#1a6fd4;flex-shrink:0;">Q3</div>
+            <div><div style="color:#0f172a;font-weight:600;">ก.ค.–ก.ย. 2569</div><div style="color:#475569;">ยื่น ภ.ง.ด.55 ปี 2568 (150 วันหลังสิ้นปีบัญชี)</div></div>
+            <span class="chg neg" style="margin-left:auto;">⏳ รอ</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;padding:10px 0;">
+            <div style="width:36px;height:36px;border-radius:8px;background:rgba(147,51,234,0.15);border:1px solid rgba(147,51,234,0.3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#9333ea;flex-shrink:0;">Q4</div>
+            <div><div style="color:#0f172a;font-weight:600;">ต.ค.–ธ.ค. 2569</div><div style="color:#475569;">เตรียมงบปี 2569 + ประชุมกรรมการประจำปี</div></div>
+            <span class="chg neu" style="margin-left:auto;">—</span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">เอกสารที่ต้องจัดเตรียม Q1/2569</div>
+        <div id="doc-checklist" style="font-size:12px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ KPI การเงิน (ใช้ร่วมทุก framework) ════ -->
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px;">
+    <div class="kpi">
+      <div class="kpi-accent" style="background:#059669"></div>
+      <div class="kpi-label">รายได้รวม Q1</div>
+      <div class="kpi-val" style="color:#059669;font-size:17px;">฿103,935</div>
+      <div class="kpi-meta">เงินบริจาคทั่วไป <span>100%</span></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:#dc2626"></div>
+      <div class="kpi-label">ค่าใช้จ่ายดำเนินงาน</div>
+      <div class="kpi-val" style="color:#dc2626;font-size:17px;">฿15,000</div>
+      <div class="kpi-meta"><span>14.4%</span> ของรายจ่ายทั้งหมด</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:#9333ea"></div>
+      <div class="kpi-label">ค่าใช้จ่ายสาธารณกุศล</div>
+      <div class="kpi-val" style="color:#9333ea;font-size:17px;">฿66,000</div>
+      <div class="kpi-meta"><span>63.5%</span> ของรายจ่ายทั้งหมด</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:#b45309"></div>
+      <div class="kpi-label">รายจ่ายรวม Q1</div>
+      <div class="kpi-val" style="color:#b45309;font-size:17px;">฿81,000</div>
+      <div class="kpi-meta"><span>77.9%</span> ของรายได้รวม</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-accent" style="background:#1a6fd4"></div>
+      <div class="kpi-label">เงินสะสมสุทธิ</div>
+      <div class="kpi-val" style="color:#1a6fd4;font-size:17px;">฿22,935</div>
+      <div class="kpi-meta">ยกยอดไป Q2 · <span>22.1%</span></div>
+    </div>
+  </div>
+
+  <!-- ── Gauges + Charts ── -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px;">
+    <div class="card" style="text-align:center;">
+      <div class="card-title" style="text-align:left;">รายจ่าย / รายได้ (ป.พ.พ. ม.114)</div>
+      <canvas id="gauge1" width="180" height="110" style="display:block;margin:0 auto;"></canvas>
+      <div style="font-family:var(--font-mono);font-size:22px;font-weight:600;color:#b45309;margin:-4px 0 4px;">77.9%</div>
+      <div style="font-size:11px;color:var(--text-2);">เกณฑ์: <span style="color:#059669;">≤ 80%</span></div>
+      <div style="margin-top:8px;padding:5px;border-radius:6px;background:rgba(5,150,105,0.1);border:1px solid rgba(5,150,105,0.2);font-size:11px;color:#059669;font-weight:600;">✓ ผ่านเกณฑ์</div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div class="card-title" style="text-align:left;">สาธารณกุศล / รายจ่าย (กค.704 ข้อ 4)</div>
+      <canvas id="gauge2" width="180" height="110" style="display:block;margin:0 auto;"></canvas>
+      <div style="font-family:var(--font-mono);font-size:22px;font-weight:600;color:#9333ea;margin:-4px 0 4px;">81.5%</div>
+      <div style="font-size:11px;color:var(--text-2);">เกณฑ์: <span style="color:#059669;">≥ 60%</span></div>
+      <div style="margin-top:8px;padding:5px;border-radius:6px;background:rgba(5,150,105,0.1);border:1px solid rgba(5,150,105,0.2);font-size:11px;color:#059669;font-weight:600;">✓ ผ่านเกณฑ์ — ดีเยี่ยม</div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div class="card-title" style="text-align:left;">ดำเนินงาน / รายได้ (ประมวลรัษฎากร)</div>
+      <canvas id="gauge3" width="180" height="110" style="display:block;margin:0 auto;"></canvas>
+      <div style="font-family:var(--font-mono);font-size:22px;font-weight:600;color:#1a6fd4;margin:-4px 0 4px;">14.4%</div>
+      <div style="font-size:11px;color:var(--text-2);">เกณฑ์: <span style="color:#059669;">≤ 30%</span></div>
+      <div style="margin-top:8px;padding:5px;border-radius:6px;background:rgba(5,150,105,0.1);border:1px solid rgba(5,150,105,0.2);font-size:11px;color:#059669;font-weight:600;">✓ ผ่านเกณฑ์ — ต่ำมาก</div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;">
+    <div class="card">
+      <div class="card-title">สัดส่วนตามวัตถุประสงค์</div>
+      <div class="chart-wrap" style="height:180px"><canvas id="fnd-pie"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">รายรับ vs รายจ่าย vs เงินสะสม</div>
+      <div class="chart-wrap" style="height:180px"><canvas id="fnd-income-exp"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">อัตราส่วนจริง vs เกณฑ์ (%)</div>
+      <div class="chart-wrap" style="height:180px"><canvas id="fnd-ratio-bar"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title">รายได้ vs รายจ่ายรายเดือน — แยกประเภท Stacked</div>
+    <div class="chart-wrap" style="height:200px"><canvas id="fnd-monthly-stacked"></canvas></div>
+  </div>
+
+  <!-- Progress bars -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title">สรุปอัตราส่วนเทียบเกณฑ์ — ครอบคลุม 4 กรอบกฎหมาย</div>
+    <div style="padding:4px 0;" id="fnd-progress"></div>
+  </div>
+
+  <!-- งบรายรับ-รายจ่าย -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title">งบรายรับ-รายจ่าย Q1/2569 (แบบฟอร์มรายงานประจำปีมูลนิธิ)</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;font-size:13px;">
+      <div>
+        <div style="font-size:11px;font-weight:700;color:#059669;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--border);">รายรับ (Income)</div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #e2eaf4;"><span style="color:var(--text-2);">เงินบริจาคทั่วไป</span><span class="mono c-dep">103,935.02</span></div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #e2eaf4;"><span style="color:var(--text-2);">ดอกเบี้ยรับ</span><span class="mono" style="color:#94a3b8;">—</span></div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border2);font-weight:700;"><span style="color:var(--text-1);">รวมรายรับทั้งสิ้น</span><span class="mono" style="color:#059669;">103,935.02</span></div>
+      </div>
+      <div>
+        <div style="font-size:11px;font-weight:700;color:#dc2626;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--border);">รายจ่าย (Expenditure)</div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #e2eaf4;"><span style="color:var(--text-2);">ค่าใช้จ่ายดำเนินงานมูลนิธิ</span><span class="mono c-wit">15,000.00</span></div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #e2eaf4;"><span style="color:var(--text-2);">ค่าใช้จ่ายเพื่อสาธารณกุศล</span><span class="mono c-wit">66,000.00</span></div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border2);font-weight:700;"><span style="color:var(--text-1);">รวมรายจ่ายทั้งสิ้น</span><span class="mono" style="color:#dc2626;">81,000.00</span></div>
+      </div>
+    </div>
+    <div style="margin-top:16px;padding:14px 16px;background:rgba(26,111,212,0.06);border:1px solid rgba(26,111,212,0.2);border-radius:8px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-size:11px;color:var(--text-2);margin-bottom:3px;">รายรับสูงกว่ารายจ่าย (เงินสะสมสุทธิ Q1)</div>
+        <div style="font-size:11px;color:#94a3b8;">ยกยอดไปไตรมาสถัดไป (Q2/2569)</div>
+      </div>
+      <div class="mono" style="font-size:24px;font-weight:700;color:#1a6fd4;">+฿22,935.02</div>
+    </div>
+  </div>
+
+  <!-- รายการจ่ายจำแนก -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title">รายละเอียดรายจ่ายจำแนกตามกรอบกฎหมาย</div>
+    <table class="stat-table">
+      <thead><tr><th>วันที่</th><th>ประเภท</th><th>ยอด (฿)</th><th>% รายจ่าย</th><th>% รายได้</th><th>ป.พ.พ. ม.114</th><th>กค.704 ข้อ 4</th><th>ช่องทาง</th></tr></thead>
+      <tbody>
+        <tr><td class="mono c-neutral">30 ม.ค.</td><td><span style="color:#9333ea;">สาธารณกุศล</span></td><td class="mono c-wit">20,000</td><td class="mono">24.7%</td><td class="mono">19.2%</td><td><span class="chg pos">✓</span></td><td><span class="chg pos">✓</span></td><td>K BIZ</td></tr>
+        <tr><td class="mono c-neutral">27 ก.พ.</td><td><span style="color:#9333ea;">สาธารณกุศล</span></td><td class="mono c-wit">20,000</td><td class="mono">24.7%</td><td class="mono">19.2%</td><td><span class="chg pos">✓</span></td><td><span class="chg pos">✓</span></td><td>K BIZ</td></tr>
+        <tr><td class="mono c-neutral">27 ก.พ.</td><td><span style="color:#dc2626;">ดำเนินงาน</span></td><td class="mono c-wit">3,000</td><td class="mono">3.7%</td><td class="mono">2.9%</td><td><span class="chg pos">✓</span></td><td><span class="chg pos">✓</span></td><td>K BIZ</td></tr>
+        <tr><td class="mono c-neutral">17 มี.ค.</td><td><span style="color:#dc2626;">ดำเนินงาน</span></td><td class="mono c-wit">15,000</td><td class="mono">18.5%</td><td class="mono">14.4%</td><td><span class="chg pos">✓</span></td><td><span class="chg pos">✓</span></td><td>K BIZ</td></tr>
+        <tr><td class="mono c-neutral">30 มี.ค.</td><td><span style="color:#9333ea;">สาธารณกุศล</span></td><td class="mono c-wit">23,000</td><td class="mono">28.4%</td><td class="mono">22.1%</td><td><span class="chg pos">✓</span></td><td><span class="chg pos">✓</span></td><td>K BIZ</td></tr>
+        <tr style="background:rgba(180,83,9,0.04);border-top:1px solid var(--border2);">
+          <td class="mono" style="color:#b45309;font-weight:700;">Q1 รวม</td>
+          <td style="font-size:12px;font-weight:600;">สาธารณกุศล ฿66,000 + ดำเนินงาน ฿15,000</td>
+          <td class="mono" style="color:#b45309;">81,000</td>
+          <td class="mono" style="color:#b45309;">100%</td>
+          <td class="mono" style="color:#b45309;">77.9%</td>
+          <td><span class="chg pos">✓ ผ่าน</span></td>
+          <td><span class="chg pos">✓ ผ่าน</span></td>
+          <td>K BIZ</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Insight Strip -->
+  <div class="insight-strip">
+    <div class="insight" style="border-color:rgba(5,150,105,0.2);">
+      <div class="insight-icon">✅</div>
+      <div class="insight-label" style="color:#059669;">ผ่านเกณฑ์ทุกกรอบ</div>
+      <div class="insight-text">อัตราส่วนทั้ง 3 ตัว ผ่านเกณฑ์ ป.พ.พ., ประมวลรัษฎากร และ กค.704 <strong>ทุกข้อ</strong> — แสดงถึงการบริหารที่ดีมาก</div>
+    </div>
+    <div class="insight" style="border-color:rgba(180,83,9,0.2);">
+      <div class="insight-icon">⚡</div>
+      <div class="insight-label" style="color:#b45309;">Action ที่แนะนำ</div>
+      <div class="insight-text">ยื่นขอเป็น <strong>องค์การสาธารณกุศล กค.</strong> เพื่อให้ผู้บริจาคหักภาษีได้ 2 เท่า จะช่วยเพิ่มรายรับมูลนิธิได้อย่างมีนัย</div>
+    </div>
+    <div class="insight" style="border-color:rgba(26,111,212,0.2);">
+      <div class="insight-icon">📋</div>
+      <div class="insight-label" style="color:#1a6fd4;">เอกสารเร่งด่วน</div>
+      <div class="insight-text">จัดทำ <strong>ใบสำคัญจ่าย</strong> + <strong>มติกรรมการ</strong> ย้อนหลัง Q1 ทั้ง 9 รายการ เพื่อรองรับการตรวจสอบ กรมการปกครอง</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════
+// DATA
+// ════════════════════════════
+const MONTHS = ['Jan','Feb','Mar'];
+const MONTH_TH = ['มกราคม','กุมภาพันธ์','มีนาคม'];
+const COLORS = { Jan:'#1a6fd4', Feb:'#7c3aed', Mar:'#059669', Red:'#dc2626' };
+const gridColor = 'rgba(220,228,240,0.8)';
+
+const dailyData = {
+  Jan: {1:103,2:113,3:178,4:283,5:403,6:2123,7:173,8:115,9:5143,10:115,11:493,12:218,13:123,14:113,15:188,16:183,17:188,18:323,19:124,20:143,21:85,22:943,23:643,24:133,25:363,26:9642,27:2073,28:865,29:1004,30:3204,31:2513},
+  Feb: {1:433,2:93,3:313,4:113,5:695,6:557,7:403,8:105,9:118,10:188,11:408,12:138,13:153,14:96,15:1483,16:103,17:398,18:448,19:513,20:85,21:2565,22:5783,23:6602,24:1693,25:983,26:873,27:2452,28:2533},
+  Mar: {1:1658,2:140,3:848,4:673,5:543,6:218,7:98,8:380,9:238,10:338,11:258,12:1103,13:110,14:168,15:278,16:10128,17:348,18:533,19:98,20:158,21:110,22:328,23:108,24:5802,25:1912,26:5391,27:2088,28:1853,29:593,30:2227,31:2568}
+};
+const hourData = {
+  Jan: {1:305,3:2,4:52,5:117,6:1042,7:1333,8:4289,9:3489,10:6601,11:1306,12:966,13:230,14:930,15:1510,16:470,17:5220,18:563,19:1046,20:809,21:1643,22:320,23:70},
+  Feb: {3:200,4:204,5:255,6:1179,7:996,8:7937,9:1703,10:940,11:2748,12:1189,13:1092,14:1364,15:513,16:926,17:23,18:6051,19:383,20:774,21:1310,22:500,23:40},
+  Mar: {3:200,4:10,5:14,6:942,7:1958,8:8517,9:2928,10:11003,11:407,12:2042,13:3362,14:1311,15:256,16:440,17:310,18:1106,19:1510,20:1080,21:2750,22:350,23:800}
+};
+const channelData = { Jan:[19814,12499], Feb:[19905,10422], Mar:[25385,15911] };
+
+// ════════════════════════════
+// CHART DEFAULTS
+// ════════════════════════════
+Chart.defaults.color = '#475569';
+Chart.defaults.font.family = "'Sarabun', sans-serif";
+Chart.defaults.font.size = 11;
+const tooltipDefaults = {
+  backgroundColor: '#ffffff',
+  borderColor: '#dce4f0',
+  borderWidth: 1,
+  padding: 10,
+  titleColor: '#0f172a',
+  bodyColor: '#475569',
+  cornerRadius: 6,
+  boxShadow: '0 4px 12px rgba(15,23,42,0.12)',
+};
+
+function thb(v) { return '฿'+Number(v).toLocaleString('th-TH', {minimumFractionDigits:0}); }
+function makeDays(m, days) { return Array.from({length:days},(_,i)=>dailyData[m][(i+1)]||0); }
+function makeHours(m) { return Array.from({length:24},(_,i)=>hourData[m][i]||0); }
+
+// ════════════════════════════
+// BUILD MONTHLY CHARTS
+// ════════════════════════════
+function buildMonthCharts(m, color, days) {
+  const dayLabels = Array.from({length:days},(_,i)=>i+1);
+  const hours24 = Array.from({length:24},(_,i)=>i.toString().padStart(2,'0')+':00');
+
+  // Daily bar
+  new Chart(document.getElementById(m.toLowerCase()+'-daily'), {
+    type: 'bar',
+    data: {
+      labels: dayLabels,
+      datasets: [{
+        label: 'ยอดรับ (฿)',
+        data: makeDays(m, days),
+        backgroundColor: color+'99',
+        borderColor: color,
+        borderWidth: 1,
+        borderRadius: 3,
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: { legend:{display:false}, tooltip:{...tooltipDefaults, callbacks:{label:c=>` ${thb(c.parsed.y)}`}} },
+      scales: {
+        x:{ grid:{color:gridColor}, ticks:{color:'#94a3b8', maxTicksLimit:16} },
+        y:{ grid:{color:gridColor}, ticks:{color:'#94a3b8', callback:v=>'฿'+(v>=1000?(v/1000).toFixed(0)+'k':v)} }
+      }
+    }
+  });
+
+  // Channel donut
+  const kplusPct = Math.round(channelData[m][0]/(channelData[m][0]+channelData[m][1])*100);
+  new Chart(document.getElementById(m.toLowerCase()+'-channel'), {
+    type: 'doughnut',
+    data: {
+      labels: ['K PLUS','ต่างธนาคาร'],
+      datasets: [{
+        data: channelData[m],
+        backgroundColor: [color+'cc','#fb923c88'],
+        borderColor: [color,'#c2410c'],
+        borderWidth: 1.5,
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      cutout: '70%',
+      plugins: {
+        legend:{ position:'bottom', labels:{boxWidth:10,padding:14,color:'#475569'} },
+        tooltip:{ ...tooltipDefaults, callbacks:{label:c=>` ${thb(c.parsed)} (${c.label})`} }
+      }
+    }
+  });
+
+  // Hourly bar
+  new Chart(document.getElementById(m.toLowerCase()+'-hour'), {
+    type: 'bar',
+    data: {
+      labels: hours24,
+      datasets: [{
+        label: 'ยอดรับ',
+        data: makeHours(m),
+        backgroundColor: color+'66',
+        borderColor: color+'cc',
+        borderWidth: 1,
+        borderRadius: 2,
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{...tooltipDefaults, callbacks:{label:c=>` ${thb(c.parsed.y)}`}} },
+      scales:{
+        x:{ grid:{color:gridColor}, ticks:{color:'#94a3b8', maxRotation:0, maxTicksLimit:8} },
+        y:{ grid:{color:gridColor}, ticks:{color:'#94a3b8', callback:v=>'฿'+(v>=1000?(v/1000).toFixed(0)+'k':v)} }
+      }
+    }
+  });
+}
+
+buildMonthCharts('Jan', COLORS.Jan, 31);
+buildMonthCharts('Feb', COLORS.Feb, 28);
+buildMonthCharts('Mar', COLORS.Mar, 31);
+
+// ════════════════════════════
+// COMPARE CHARTS
+// ════════════════════════════
+
+// Bar: dep vs wit
+new Chart(document.getElementById('cmp-bar'), {
+  type: 'bar',
+  data: {
+    labels: MONTH_TH,
+    datasets: [
+      { label:'รายรับ', data:[32313,30327,41296], backgroundColor:['#4f9cf966','#c084fc66','#34d39966'], borderColor:[COLORS.Jan,COLORS.Feb,COLORS.Mar], borderWidth:1.5, borderRadius:5 },
+      { label:'รายจ่าย', data:[20000,23000,38000], backgroundColor:'#f8717133', borderColor:COLORS.Red, borderWidth:1.5, borderRadius:5 }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{labels:{boxWidth:10,padding:14}}, tooltip:{...tooltipDefaults, callbacks:{label:c=>` ${thb(c.parsed.y)}`}} },
+    scales:{
+      x:{ grid:{color:gridColor} },
+      y:{ grid:{color:gridColor}, ticks:{callback:v=>'฿'+(v/1000).toFixed(0)+'k'} }
+    }
+  }
+});
+
+// Net cash flow line
+new Chart(document.getElementById('cmp-net'), {
+  type: 'line',
+  data: {
+    labels: MONTH_TH,
+    datasets: [{
+      label:'ยอดสุทธิ',
+      data: [12313, 7327, 3296],
+      borderColor: '#1a6fd4',
+      backgroundColor: 'rgba(26,111,212,0.1)',
+      borderWidth: 2,
+      pointRadius: 6,
+      pointBackgroundColor: [COLORS.Jan, COLORS.Feb, COLORS.Mar],
+      pointBorderColor: '#ffffff',
+      pointBorderWidth: 2,
+      tension: 0.3,
+      fill: true
+    }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{
+      legend:{display:false},
+      tooltip:{...tooltipDefaults, callbacks:{label:c=>` ${thb(c.parsed.y)}`}}
+    },
+    scales:{
+      x:{ grid:{color:gridColor} },
+      y:{ grid:{color:gridColor}, ticks:{callback:v=>'฿'+(v/1000).toFixed(0)+'k'} }
+    }
+  }
+});
+
+// Daily overlay
+new Chart(document.getElementById('cmp-daily-overlay'), {
+  type: 'line',
+  data: {
+    labels: Array.from({length:31},(_,i)=>i+1),
+    datasets: [
+      { label:'มกราคม', data:makeDays('Jan',31), borderColor:COLORS.Jan, backgroundColor:'rgba(26,111,212,0.05)', borderWidth:1.5, pointRadius:1.5, tension:0.3, fill:true },
+      { label:'กุมภาพันธ์', data:[...makeDays('Feb',28),...Array(3).fill(null)], borderColor:COLORS.Feb, backgroundColor:'rgba(124,58,237,0.05)', borderWidth:1.5, pointRadius:1.5, tension:0.3, fill:true },
+      { label:'มีนาคม', data:makeDays('Mar',31), borderColor:COLORS.Mar, backgroundColor:'rgba(5,150,105,0.05)', borderWidth:1.5, pointRadius:1.5, tension:0.3, fill:true },
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{labels:{boxWidth:10,padding:16}}, tooltip:{...tooltipDefaults, mode:'index', intersect:false, callbacks:{label:c=>c.parsed.y!=null?` ${c.dataset.label}: ${thb(c.parsed.y)}`:''}}, },
+    scales:{
+      x:{ grid:{color:gridColor}, title:{display:true, text:'วันที่',color:'#94a3b8'} },
+      y:{ grid:{color:gridColor}, ticks:{callback:v=>'฿'+(v>=1000?(v/1000).toFixed(1)+'k':v)} }
+    }
+  }
+});
+
+// Channel grouped
+new Chart(document.getElementById('cmp-channel-grouped'), {
+  type: 'bar',
+  data: {
+    labels: ['K PLUS','ต่างธนาคาร'],
+    datasets: [
+      { label:'ม.ค.', data:[Math.round(channelData.Jan[0]/(channelData.Jan[0]+channelData.Jan[1])*100), Math.round(channelData.Jan[1]/(channelData.Jan[0]+channelData.Jan[1])*100)], backgroundColor:COLORS.Jan+'99', borderColor:COLORS.Jan, borderWidth:1, borderRadius:4 },
+      { label:'ก.พ.', data:[Math.round(channelData.Feb[0]/(channelData.Feb[0]+channelData.Feb[1])*100), Math.round(channelData.Feb[1]/(channelData.Feb[0]+channelData.Feb[1])*100)], backgroundColor:COLORS.Feb+'99', borderColor:COLORS.Feb, borderWidth:1, borderRadius:4 },
+      { label:'มี.ค.', data:[Math.round(channelData.Mar[0]/(channelData.Mar[0]+channelData.Mar[1])*100), Math.round(channelData.Mar[1]/(channelData.Mar[0]+channelData.Mar[1])*100)], backgroundColor:COLORS.Mar+'99', borderColor:COLORS.Mar, borderWidth:1, borderRadius:4 },
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{labels:{boxWidth:10,padding:14}}, tooltip:{...tooltipDefaults, callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y}%`}} },
+    scales:{
+      x:{ grid:{color:gridColor} },
+      y:{ grid:{color:gridColor}, max:100, ticks:{callback:v=>v+'%'} }
+    }
+  }
+});
+
+// Tx count
+new Chart(document.getElementById('cmp-txcount'), {
+  type: 'bar',
+  data: {
+    labels: MONTH_TH,
+    datasets: [
+      { label:'รับเงิน', data:[273,244,264], backgroundColor:[COLORS.Jan+'99',COLORS.Feb+'99',COLORS.Mar+'99'], borderColor:[COLORS.Jan,COLORS.Feb,COLORS.Mar], borderWidth:1.5, borderRadius:5 },
+      { label:'โอนออก', data:[2,3,4], backgroundColor:'#f8717144', borderColor:COLORS.Red, borderWidth:1.5, borderRadius:5 }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{labels:{boxWidth:10,padding:14}}, tooltip:{...tooltipDefaults} },
+    scales:{
+      x:{ grid:{color:gridColor} },
+      y:{ grid:{color:gridColor} }
+    }
+  }
+});
+
+// ════════════════════════════
+// HEATMAP
+// ════════════════════════════
+function buildHeatmap() {
+  const container = document.getElementById('heatmap');
+  const hours = Array.from({length:24},(_,i)=>i);
+  const months = ['Jan','Feb','Mar'];
+  const monthTH = ['ม.ค.','ก.พ.','มี.ค.'];
+  const mColors = [[79,156,249],[192,132,252],[52,211,153]];
+
+  let globalMax = 0;
+  months.forEach(m => hours.forEach(h => { const v=hourData[m][h]||0; if(v>globalMax) globalMax=v; }));
+
+  // Header row
+  const hdr = document.createElement('div');
+  hdr.className = 'hm-grid hm-header';
+  hdr.style.marginBottom = '3px';
+  const e0 = document.createElement('div');
+  hdr.appendChild(e0);
+  hours.forEach(h => {
+    const d = document.createElement('div');
+    d.className = 'hm-label-top';
+    d.textContent = h.toString().padStart(2,'0');
+    hdr.appendChild(d);
+  });
+  container.appendChild(hdr);
+
+  months.forEach((m,mi) => {
+    const row = document.createElement('div');
+    row.className = 'hm-grid hm-row';
+    row.style.marginBottom = '3px';
+    const lbl = document.createElement('div');
+    lbl.className = 'hm-label-side';
+    lbl.textContent = monthTH[mi];
+    row.appendChild(lbl);
+    hours.forEach(h => {
+      const v = hourData[m][h]||0;
+      const pct = globalMax>0 ? v/globalMax : 0;
+      const cell = document.createElement('div');
+      cell.className = 'hm-cell';
+      if(pct>0) cell.style.background = `rgba(${mColors[mi].join(',')},${Math.max(0.08,pct)})`;
+      // tooltip
+      cell.addEventListener('mouseenter', e => {
+        const tt = document.getElementById('tooltip');
+        tt.innerHTML = `<span style="color:var(--text-2)">${monthTH[mi]} ${h.toString().padStart(2,'0')}:00–${(h+1).toString().padStart(2,'0')}:00</span><br><span style="color:#0f172a;font-family:'JetBrains Mono',monospace;">${thb(v)}</span>`;
+        tt.style.display = 'block';
+      });
+      cell.addEventListener('mousemove', e => {
+        const tt = document.getElementById('tooltip');
+        tt.style.left = (e.clientX+14)+'px';
+        tt.style.top = (e.clientY-30)+'px';
+      });
+      cell.addEventListener('mouseleave', () => { document.getElementById('tooltip').style.display='none'; });
+      row.appendChild(cell);
+    });
+    container.appendChild(row);
+  });
+
+  // Legend
+  const leg = document.createElement('div');
+  leg.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:10px;font-size:9px;color:#94a3b8;';
+  leg.innerHTML = `<span>0</span><div style="flex:1;max-width:120px;height:5px;border-radius:3px;background:linear-gradient(to right,rgba(5,150,105,0.05),rgba(5,150,105,1))"></div><span>max ${thb(globalMax)}</span>`;
+  container.appendChild(leg);
+}
+buildHeatmap();
+
+// ════════════════════════════
+// ACCUMULATE CHARTS
+// ════════════════════════════
+(function buildAccumCharts() {
+  // Build full 90-day sequence: Jan(31) + Feb(28) + Mar(31)
+  const janDays  = Array.from({length:31},(_,i) => dailyData.Jan[i+1]||0);
+  const febDays  = Array.from({length:28},(_,i) => dailyData.Feb[i+1]||0);
+  const marDays  = Array.from({length:31},(_,i) => dailyData.Mar[i+1]||0);
+  const allDays  = [...janDays, ...febDays, ...marDays]; // 90 values
+
+  // Labels: "ม.ค. 1", ... "มี.ค. 31"
+  const labels90 = [
+    ...janDays.map((_,i) => `ม.ค.${i+1}`),
+    ...febDays.map((_,i) => `ก.พ.${i+1}`),
+    ...marDays.map((_,i) => `มี.ค.${i+1}`)
+  ];
+
+  // Cumulative deposit
+  let cum = 0;
+  const cumData = allDays.map(v => { cum += v; return Math.round(cum); });
+
+  // Withdrawals by day index (Jan30=29, Feb27=31+26=57, Mar17=31+28+16=75, Mar30=31+28+29=88)
+  const witEvents = {29:20000, 57:23000, 75:15000, 88:23000}; // 0-indexed
+
+  // Running net = cumDeposit - cumWithdrawal
+  let cumWit = 0;
+  const netRunning = allDays.map((v,i) => {
+    cumWit += (witEvents[i] || 0);
+    return Math.round(cumData[i] - cumWit);
+  });
+
+  // Color array for 90-day bar: Jan=blue, Feb=purple, Mar=green
+  const barColors90 = [
+    ...Array(31).fill('rgba(26,111,212,0.55)'),
+    ...Array(28).fill('rgba(124,58,237,0.55)'),
+    ...Array(31).fill('rgba(5,150,105,0.55)')
+  ];
+  const borderColors90 = [
+    ...Array(31).fill('#1a6fd4'),
+    ...Array(28).fill('#7c3aed'),
+    ...Array(31).fill('#059669')
+  ];
+
+  // 1. Cumulative line
+  new Chart(document.getElementById('accum-cumulative'), {
+    type: 'line',
+    data: {
+      labels: labels90,
+      datasets: [
+        {
+          label: 'รายรับสะสม (฿)',
+          data: cumData,
+          borderColor: '#059669',
+          backgroundColor: ctx => {
+            const g = ctx.chart.ctx.createLinearGradient(0,0,0,ctx.chart.height);
+            g.addColorStop(0,'rgba(5,150,105,0.25)');
+            g.addColorStop(1,'rgba(5,150,105,0.0)');
+            return g;
+          },
+          borderWidth: 2,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.3,
+          fill: true,
+        },
+        {
+          label: 'Net สะสม (฿)',
+          data: netRunning,
+          borderColor: '#b45309',
+          backgroundColor: 'transparent',
+          borderWidth: 1.5,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.3,
+          borderDash: [4,3],
+        }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ labels:{ boxWidth:12, padding:16 } },
+        tooltip:{ ...tooltipDefaults, mode:'index', intersect:false,
+          callbacks:{ label: c => ` ${c.dataset.label}: ${thb(c.parsed.y)}` }
+        },
+        annotation: undefined
+      },
+      scales:{
+        x:{ grid:{color:gridColor}, ticks:{ color:'#94a3b8', maxTicksLimit:12,
+            callback(v,i){ return [0,30,58,89].includes(i) ? labels90[i] : (i%9===0?labels90[i]:''); }
+          }
+        },
+        y:{ grid:{color:gridColor}, ticks:{ color:'#94a3b8', callback: v=>'฿'+(v/1000).toFixed(0)+'k' } }
+      }
+    }
+  });
+
+  // 2. Running Net area
+  new Chart(document.getElementById('accum-net-running'), {
+    type: 'line',
+    data: {
+      labels: labels90,
+      datasets: [{
+        label: 'Net สะสม',
+        data: netRunning,
+        borderColor: '#b45309',
+        backgroundColor: ctx => {
+          const g = ctx.chart.ctx.createLinearGradient(0,0,0,ctx.chart.height);
+          g.addColorStop(0,'rgba(180,83,9,0.2)');
+          g.addColorStop(1,'rgba(180,83,9,0.0)');
+          return g;
+        },
+        borderWidth: 2,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        tension: 0.3,
+        fill: true,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{...tooltipDefaults, callbacks:{label:c=>` ${thb(c.parsed.y)}`}} },
+      scales:{
+        x:{ grid:{color:gridColor}, ticks:{ color:'#94a3b8', maxTicksLimit:8,
+            callback(v,i){ return [0,30,58,89].includes(i)?labels90[i]:(i%15===0?labels90[i]:''); }
+          }
+        },
+        y:{ grid:{color:gridColor}, ticks:{ color:'#94a3b8', callback:v=>'฿'+(v/1000).toFixed(0)+'k' } }
+      }
+    }
+  });
+
+  // 3. 90-day bar
+  new Chart(document.getElementById('accum-daily90'), {
+    type: 'bar',
+    data: {
+      labels: labels90,
+      datasets: [{
+        label:'ยอดรับรายวัน',
+        data: allDays,
+        backgroundColor: barColors90,
+        borderColor: borderColors90,
+        borderWidth: 0.5,
+        borderRadius: 1,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{...tooltipDefaults, callbacks:{
+        title: t => t[0].label,
+        label: c => ` ${thb(c.parsed.y)}`
+      }}},
+      scales:{
+        x:{ grid:{color:gridColor}, ticks:{ color:'#94a3b8', maxTicksLimit:10,
+            callback(v,i){ return [0,30,58,89].includes(i)?labels90[i]:''; }
+          }
+        },
+        y:{ grid:{color:gridColor}, ticks:{ color:'#94a3b8', callback:v=>'฿'+(v>=1000?(v/1000).toFixed(0)+'k':v) } }
+      }
+    }
+  });
+
+  // 4. Share stacked (horizontal bar)
+  new Chart(document.getElementById('accum-share'), {
+    type: 'bar',
+    data: {
+      labels: ['รายรับ Q1'],
+      datasets: [
+        { label:'ม.ค. (31.1%)', data:[32313], backgroundColor:'rgba(26,111,212,0.7)', borderColor:'#1a6fd4', borderWidth:1, borderRadius:4 },
+        { label:'ก.พ. (29.2%)', data:[30327], backgroundColor:'rgba(124,58,237,0.7)', borderColor:'#7c3aed', borderWidth:1, borderRadius:4 },
+        { label:'มี.ค. (39.7%)', data:[41296], backgroundColor:'rgba(5,150,105,0.7)', borderColor:'#059669', borderWidth:1, borderRadius:4 },
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      indexAxis: 'y',
+      plugins:{ legend:{ position:'bottom', labels:{boxWidth:10,padding:12} }, tooltip:{...tooltipDefaults, callbacks:{label:c=>` ${c.dataset.label}: ${thb(c.parsed.x)}`}} },
+      scales:{
+        x:{ stacked:true, grid:{color:gridColor}, ticks:{callback:v=>'฿'+(v/1000).toFixed(0)+'k'} },
+        y:{ stacked:true, grid:{color:'transparent'} }
+      }
+    }
+  });
+
+  // 5. Avg per day bar
+  new Chart(document.getElementById('accum-avg-daily'), {
+    type: 'bar',
+    data: {
+      labels: ['มกราคม','กุมภาพันธ์','มีนาคม'],
+      datasets: [{
+        label:'เฉลี่ย ฿/วัน',
+        data: [Math.round(32313/31), Math.round(30327/28), Math.round(41296/31)],
+        backgroundColor: ['rgba(26,111,212,0.7)','rgba(124,58,237,0.7)','rgba(5,150,105,0.7)'],
+        borderColor: ['#1a6fd4','#7c3aed','#059669'],
+        borderWidth: 1.5,
+        borderRadius: 6,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{...tooltipDefaults, callbacks:{label:c=>` ฿${c.parsed.y.toLocaleString()} /วัน`}} },
+      scales:{
+        x:{ grid:{color:gridColor} },
+        y:{ grid:{color:gridColor}, ticks:{callback:v=>'฿'+(v>=1000?(v/1000).toFixed(1)+'k':v)} }
+      }
+    }
+  });
+
+  // 6. Progress bars
+  const pbContainer = document.getElementById('accum-progress-bars');
+  const pbData = [
+    { label:'ม.ค. รายรับ', val:32313, max:103935, color:'#1a6fd4', sub:'฿32,313 / ฿103,935' },
+    { label:'ก.พ. รายรับ', val:30327, max:103935, color:'#7c3aed', sub:'฿30,327 / ฿103,935' },
+    { label:'มี.ค. รายรับ', val:41296, max:103935, color:'#059669', sub:'฿41,296 / ฿103,935' },
+    { label:'ม.ค. รายจ่าย', val:20000, max:81000,  color:'#dc2626', sub:'฿20,000 / ฿81,000' },
+    { label:'ก.พ. รายจ่าย', val:23000, max:81000,  color:'#dc2626', sub:'฿23,000 / ฿81,000' },
+    { label:'มี.ค. รายจ่าย', val:38000, max:81000,  color:'#dc2626', sub:'฿38,000 / ฿81,000' },
+  ];
+  pbData.forEach(d => {
+    const pct = Math.round(d.val/d.max*100);
+    const row = document.createElement('div');
+    row.style.cssText = 'margin-bottom:12px;';
+    row.innerHTML = `
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:#475569;margin-bottom:5px;">
+        <span style="font-weight:600;color:#0f172a;">${d.label}</span>
+        <span style="font-family:'JetBrains Mono',monospace;">${d.sub} <span style="color:${d.color};font-weight:700;">${pct}%</span></span>
+      </div>
+      <div style="height:6px;background:#dce4f0;border-radius:3px;overflow:hidden;">
+        <div style="height:100%;width:${pct}%;background:${d.color};border-radius:3px;transition:width 1s ease;"></div>
+      </div>`;
+    pbContainer.appendChild(row);
+  });
+})();
+
+// ════════════════════════════
+// FOUNDATION COMPLIANCE CHARTS
+// ════════════════════════════
+(function buildFoundationCharts() {
+  const td = tooltipDefaults;
+
+  // 1. Pie: expense breakdown
+  new Chart(document.getElementById('fnd-pie'), {
+    type: 'doughnut',
+    data: {
+      labels: ['ค่าใช้จ่ายสาธารณกุศล','ค่าใช้จ่ายดำเนินงาน','เงินสะสมสุทธิ'],
+      datasets: [{
+        data: [66000, 15000, 22935],
+        backgroundColor: ['rgba(147,51,234,0.75)','rgba(220,38,38,0.75)','rgba(26,111,212,0.75)'],
+        borderColor: ['#9333ea','#dc2626','#1a6fd4'],
+        borderWidth: 1.5,
+        hoverOffset: 8,
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false, cutout:'65%',
+      plugins: {
+        legend:{ position:'bottom', labels:{boxWidth:10,padding:12,color:'#475569'} },
+        tooltip:{ ...td, callbacks:{ label: c=>{
+          const pct = (c.parsed/103935*100).toFixed(1);
+          return ` ${c.label}: ฿${c.parsed.toLocaleString()} (${pct}%)`;
+        }}}
+      }
+    }
+  });
+
+  // 2. Horizontal bar: income vs expense vs surplus
+  new Chart(document.getElementById('fnd-income-exp'), {
+    type: 'bar',
+    data: {
+      labels: ['รายได้รวม','รายจ่ายรวม','เงินสะสม'],
+      datasets: [{
+        data: [103935, 81000, 22935],
+        backgroundColor: ['rgba(5,150,105,0.7)','rgba(220,38,38,0.7)','rgba(26,111,212,0.7)'],
+        borderColor: ['#059669','#dc2626','#1a6fd4'],
+        borderWidth: 1.5,
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false, indexAxis:'y',
+      plugins:{ legend:{display:false}, tooltip:{ ...td, callbacks:{ label:c=>` ฿${c.parsed.x.toLocaleString()}` } } },
+      scales:{
+        x:{ grid:{color:gridColor}, ticks:{callback:v=>'฿'+(v/1000).toFixed(0)+'k'} },
+        y:{ grid:{color:'transparent'} }
+      }
+    }
+  });
+
+  // 3. Ratio bar vs benchmark
+  new Chart(document.getElementById('fnd-ratio-bar'), {
+    type: 'bar',
+    data: {
+      labels: ['รายจ่าย/รายได้','สาธารณกุศล/รายจ่าย','ดำเนินงาน/รายได้'],
+      datasets: [
+        {
+          label: 'ค่าจริง (%)',
+          data: [77.9, 81.5, 14.4],
+          backgroundColor: ['rgba(180,83,9,0.7)','rgba(147,51,234,0.7)','rgba(26,111,212,0.7)'],
+          borderColor: ['#b45309','#9333ea','#1a6fd4'],
+          borderWidth: 1.5, borderRadius: 5,
+        },
+        {
+          label: 'เกณฑ์ (%)',
+          data: [80, 60, 30],
+          backgroundColor: 'rgba(255,255,255,0.04)',
+          borderColor: 'rgba(255,255,255,0.2)',
+          borderWidth: 1.5, borderRadius: 5,
+          borderDash: [4,3],
+        }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{boxWidth:10,padding:12} }, tooltip:{ ...td, callbacks:{ label:c=>` ${c.dataset.label}: ${c.parsed.y}%` } } },
+      scales:{
+        x:{ grid:{color:gridColor} },
+        y:{ grid:{color:gridColor}, max:100, ticks:{ callback:v=>v+'%' } }
+      }
+    }
+  });
+
+  // 4. Monthly stacked: income vs expense types
+  new Chart(document.getElementById('fnd-monthly-stacked'), {
+    type: 'bar',
+    data: {
+      labels: ['มกราคม 2569','กุมภาพันธ์ 2569','มีนาคม 2569'],
+      datasets: [
+        {
+          label: 'รายได้',
+          data: [32313, 30327, 41296],
+          backgroundColor: 'rgba(5,150,105,0.15)',
+          borderColor: '#059669',
+          borderWidth: 2, borderRadius: 4, type:'bar',
+        },
+        {
+          label: 'ค่าใช้จ่ายสาธารณกุศล',
+          data: [20000, 20000, 26000],
+          backgroundColor: 'rgba(147,51,234,0.65)',
+          borderColor: '#9333ea',
+          borderWidth: 1, borderRadius: 0, stack:'exp',
+        },
+        {
+          label: 'ค่าใช้จ่ายดำเนินงาน',
+          data: [0, 3000, 12000],
+          backgroundColor: 'rgba(220,38,38,0.65)',
+          borderColor: '#dc2626',
+          borderWidth: 1, borderRadius: 4, stack:'exp',
+        }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ labels:{boxWidth:10,padding:16} },
+        tooltip:{ ...td, mode:'index', intersect:false, callbacks:{ label:c=>` ${c.dataset.label}: ฿${c.parsed.y.toLocaleString()}` } }
+      },
+      scales:{
+        x:{ grid:{color:gridColor} },
+        y:{ grid:{color:gridColor}, ticks:{ callback:v=>'฿'+(v/1000).toFixed(0)+'k' } }
+      }
+    }
+  });
+
+  // 5. Semi-circle gauges (canvas)
+  function drawGauge(id, pct, color, maxPct) {
+    const c = document.getElementById(id);
+    if(!c) return;
+    const ctx = c.getContext('2d');
+    const w=c.width, h=c.height;
+    const cx=w/2, cy=h-10, r=Math.min(w,h*2)*0.38;
+    ctx.clearRect(0,0,w,h);
+    // bg arc
+    ctx.beginPath();
+    ctx.arc(cx,cy,r,Math.PI,0);
+    ctx.strokeStyle='#dce4f0'; ctx.lineWidth=12; ctx.lineCap='round';
+    ctx.stroke();
+    // value arc
+    const angle = Math.PI + (Math.PI * Math.min(pct,100)/100);
+    ctx.beginPath();
+    ctx.arc(cx,cy,r,Math.PI,angle);
+    ctx.strokeStyle=color; ctx.lineWidth=12; ctx.lineCap='round';
+    ctx.stroke();
+    // benchmark tick
+    const bAngle = Math.PI + (Math.PI * maxPct/100);
+    const bx1 = cx + (r-18)*Math.cos(bAngle), by1 = cy + (r-18)*Math.sin(bAngle);
+    const bx2 = cx + (r+4)*Math.cos(bAngle),  by2 = cy + (r+4)*Math.sin(bAngle);
+    ctx.beginPath();
+    ctx.moveTo(bx1,by1); ctx.lineTo(bx2,by2);
+    ctx.strokeStyle='rgba(15,23,42,0.25)'; ctx.lineWidth=2;
+    ctx.stroke();
+  }
+  drawGauge('gauge1', 77.9, '#b45309', 80);
+  drawGauge('gauge2', 81.5, '#9333ea', 60);
+  drawGauge('gauge3', 14.4, '#1a6fd4', 30);
+
+  // Sub-tab switching for law panels
+  document.querySelectorAll('.law-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.law-tab').forEach(b => {
+        b.style.background = 'transparent';
+        b.style.color = 'var(--text-2)';
+        b.style.borderColor = 'var(--border)';
+      });
+      document.querySelectorAll('.law-panel').forEach(p => p.style.display='none');
+      const colors = {ppv:'#9333ea',rev:'#b45309',fin:'#059669',dopa:'#1a6fd4'};
+      const c = colors[btn.dataset.law];
+      btn.style.background = `rgba(${c==='#9333ea'?'232,121,249':c==='#b45309'?'251,191,36':c==='#059669'?'52,211,153':'79,156,249'},0.12)`;
+      btn.style.color = c;
+      btn.style.borderColor = c;
+      document.getElementById('law-'+btn.dataset.law).style.display='block';
+    });
+  });
+
+  // Checklist กค.704
+  const chkData = [
+    {label:'มีฐานะเป็นนิติบุคคล', status:'pass', note:'จดทะเบียนมูลนิธิถูกต้อง'},
+    {label:'วัตถุประสงค์เพื่อการกุศลสาธารณะในไทย', status:'pass', note:'สอนสมาธิฟรี — ตรงวัตถุประสงค์'},
+    {label:'รายได้ไม่มาจากการค้าพาณิชย์', status:'pass', note:'รายได้ 100% เป็นเงินบริจาค'},
+    {label:'รายจ่ายกุศลกระจายทั่วไป ไม่เอื้อเฉพาะกลุ่ม', status:'pass', note:'สอนสมาธิแบบเปิดกว้างทุกคน'},
+    {label:'จัดตั้งมาครบ 3 ปีแล้ว', status:'unknown', note:'⚠️ ต้องยืนยันปีจดทะเบียนมูลนิธิ'},
+    {label:'ส่งรายงานประจำปีต่อนายทะเบียนสม่ำเสมอ', status:'unknown', note:'⚠️ ต้องตรวจสอบประวัติการส่ง'},
+    {label:'ไม่มีกรรมการรับผลประโยชน์ส่วนตัว', status:'pass', note:'ไม่ปรากฏรายการดังกล่าว'},
+    {label:'มีสถานที่ทำการชัดเจน', status:'pass', note:'111/151 ถ.รัตนาธิเบศร์ นนทบุรี'},
+  ];
+  const chkContainer = document.getElementById('chk-container');
+  if(chkContainer) {
+    chkData.forEach(d => {
+      const el = document.createElement('div');
+      el.style.cssText = 'display:flex;align-items:flex-start;gap:8px;padding:10px;background:#eef2f9;border:1px solid var(--border);border-radius:8px;';
+      const icon = d.status==='pass'?'✅':d.status==='fail'?'❌':'⚠️';
+      const color = d.status==='pass'?'#059669':d.status==='fail'?'#dc2626':'#b45309';
+      el.innerHTML = `<span style="font-size:14px;margin-top:1px;">${icon}</span><div><div style="font-size:12px;font-weight:600;color:#0f172a;margin-bottom:2px;">${d.label}</div><div style="font-size:11px;color:${color};">${d.note}</div></div>`;
+      chkContainer.appendChild(el);
+    });
+  }
+
+  // Doc checklist
+  const docs = [
+    {label:'ใบรับเงินบริจาค (ออกให้ผู้บริจาค)', done:true},
+    {label:'สมุดบัญชีธนาคาร Statement Q1', done:true},
+    {label:'ใบสำคัญจ่าย 9 รายการ (K BIZ)', done:false},
+    {label:'มติคณะกรรมการอนุมัติรายจ่าย Q1', done:false},
+    {label:'งบรายรับ-รายจ่าย Q1 (เซ็นกรรมการ)', done:false},
+    {label:'รายงานกิจกรรมสอนสมาธิ Q1', done:false},
+    {label:'ทะเบียนกรรมการ (ปัจจุบัน)', done:true},
+  ];
+  const docEl = document.getElementById('doc-checklist');
+  if(docEl) {
+    docs.forEach(d => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #e2eaf4;';
+      row.innerHTML = `<span style="font-size:13px;">${d.done?'✅':'⬜'}</span><span style="font-size:12px;color:${d.done?'#475569':'#0f172a'};">${d.label}</span>${!d.done?'<span style="margin-left:auto;font-size:10px;color:#b45309;font-weight:700;">ต้องดำเนินการ</span>':''}`;
+      docEl.appendChild(row);
+    });
+  }
+
+
+  const pb = document.getElementById('fnd-progress');
+  const bars = [
+    { label:'รายจ่ายรวม / รายได้รวม', actual:77.9, threshold:80, thDir:'max', color:'#b45309', note:'เกณฑ์ ≤ 80%' },
+    { label:'ค่าใช้จ่ายสาธารณกุศล / รายจ่ายรวม', actual:81.5, threshold:60, thDir:'min', color:'#9333ea', note:'เกณฑ์ ≥ 60%' },
+    { label:'ค่าใช้จ่ายดำเนินงาน / รายได้รวม', actual:14.4, threshold:30, thDir:'max', color:'#1a6fd4', note:'เกณฑ์ ≤ 30%' },
+    { label:'เงินสะสมสุทธิ / รายได้รวม', actual:22.1, threshold:20, thDir:'min', color:'#059669', note:'แนะนำ ≥ 20%' },
+  ];
+  bars.forEach(d => {
+    const pass = d.thDir==='max' ? d.actual<=d.threshold : d.actual>=d.threshold;
+    const barW = Math.min(d.actual, 100);
+    const row = document.createElement('div');
+    row.style.cssText = 'margin-bottom:14px;';
+    row.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+        <span style="font-size:12px;color:#0f172a;font-weight:500;">${d.label}</span>
+        <span style="display:flex;align-items:center;gap:8px;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:${d.color};font-weight:700;">${d.actual}%</span>
+          <span style="font-size:10px;color:#475569;">${d.note}</span>
+          <span style="font-size:11px;padding:2px 8px;border-radius:4px;font-weight:700;background:${pass?'rgba(5,150,105,0.12)':'rgba(220,38,38,0.12)'};color:${pass?'#059669':'#dc2626'};">${pass?'✓ ผ่าน':'✗ ต่ำกว่าเกณฑ์'}</span>
+        </span>
+      </div>
+      <div style="position:relative;height:7px;background:#dce4f0;border-radius:4px;overflow:visible;">
+        <div style="height:100%;width:${barW}%;background:${d.color};border-radius:4px;transition:width 1s ease;"></div>
+        <div style="position:absolute;top:-3px;left:${d.threshold}%;width:2px;height:13px;background:rgba(255,255,255,0.35);border-radius:1px;"></div>
+      </div>`;
+    pb.appendChild(row);
+  });
+})();
+
+// ════════════════════════════
+// TAB NAVIGATION
+// ════════════════════════════
+document.querySelectorAll('.nav-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+});
+</script>
+</div><!-- /dashboard -->
+</body>
+</html>
